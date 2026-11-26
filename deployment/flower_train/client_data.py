@@ -1,0 +1,56 @@
+"""Load the Phase 5 dataset assigned to one federated client."""
+
+import json
+from pathlib import Path
+
+from src.training.data import load_buildings
+
+
+def load_client_data(
+    pi_id,
+    profile=2,
+    mapping_file="configs/raspberry-pi-clients.json",
+    processed_dir="Dataset/processed",
+    split_file="docs/data_reports/step21_temporal_split.csv",
+):
+    """Select one building from trusted local client configuration."""
+
+    with Path(mapping_file).open(encoding="utf-8") as file:
+        config = json.load(file)
+
+    clients = config["profiles"][str(profile)]
+
+    matches = [
+        client for client in clients
+        if client["physical_pi_id"] == pi_id
+    ]
+
+    if len(matches) != 1:
+        raise ValueError(
+            f"Expected one mapping for {pi_id}, found {len(matches)}"
+        )
+
+    assignment = matches[0]
+    building_id = assignment["building_id"]
+
+    expected_path = f"Dataset/processed/building_{building_id}"
+    if assignment["data_path"] != expected_path:
+        raise ValueError("Unexpected building data path in mapping")
+
+    scaler, buildings = load_buildings(
+        processed_dir,
+        split_file,
+        [building_id],
+    )
+
+    building = buildings[building_id]
+
+    for split, expected in assignment["expected_samples"].items():
+        actual = len(building.splits[split].y)
+        if actual != expected:
+            raise ValueError(
+                f"Building {building_id}: {split} has {actual} "
+                f"samples; expected {expected}"
+            )
+
+    return building_id, scaler, building
