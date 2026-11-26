@@ -1,0 +1,54 @@
+"""Local validation for federated heating-demand forecasting."""
+
+import numpy as np
+import torch
+from torch import nn
+
+from src.training.data import Scaler, WindowSplit
+
+
+def evaluate_local_cnn(
+    model: nn.Module,
+    validation_split: WindowSplit,
+    scaler: Scaler,
+) -> dict:
+    """Evaluate one client's CNN without updating its weights."""
+
+    X = np.asarray(validation_split.X)
+    y = np.asarray(validation_split.y)
+
+    if X.ndim != 3 or y.ndim != 1:
+        raise ValueError("Invalid validation data dimensions")
+
+    if len(y) == 0 or X.shape[0] != len(y):
+        raise ValueError("Empty or mismatched validation data")
+
+    if not np.isfinite(X).all() or not np.isfinite(y).all():
+        raise ValueError("Non-finite validation data")
+
+    model.eval()
+
+    with torch.no_grad():
+        inputs = torch.as_tensor(X, dtype=torch.float32)
+        predictions = model(inputs).reshape(-1).cpu().numpy()
+
+    if predictions.shape != y.shape:
+        raise ValueError("Prediction and target shapes differ")
+
+    # Convert normalized targets back to physical units (kWh/day).
+    predicted_kwh = np.asarray(scaler.inverse_target(predictions))
+    actual_kwh = np.asarray(scaler.inverse_target(y))
+
+    if not np.isfinite(predicted_kwh).all():
+        raise ValueError("Non-finite predictions")
+
+    errors = predicted_kwh - actual_kwh
+
+    mae = float(np.mean(np.abs(errors)))
+    rmse = float(np.sqrt(np.mean(errors ** 2)))
+
+    return {
+        "num_examples": len(y),
+        "val_mae_kwh_day": mae,
+        "val_rmse_kwh_day": rmse,
+    }
