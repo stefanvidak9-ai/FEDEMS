@@ -40,6 +40,8 @@ outputs/
 wandb/
 mlruns/
 tensorboard/
+*.fab
+.flwr/
 *.pt
 *.pth
 *.ckpt

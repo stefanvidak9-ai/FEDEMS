@@ -10,4 +10,8 @@ parameters and must not be run with the insecure local profile on a shared
 network. Physical deployment requires the TLS and SuperNode identity
 authentication described in [Phase 7](../../docs/phase7/README.md).
 
-Phase 8 owns the future FedAvg CNN strategy and client-side data training.
+Phase 8 Step 42 implements the CNN FedAvg ServerApp in
+`deployment/flower_train/server_app.py`, reusing the Step 41 ClientApp.
+The Step 42 guide documents the local real-data integration and the physical
+Step 43 readiness gate:
+[Phase 8 Step 42](../../docs/phase8/step42_server.md).

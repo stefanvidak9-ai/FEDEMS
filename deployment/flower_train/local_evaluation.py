@@ -46,9 +46,18 @@ def evaluate_local_cnn(
 
     mae = float(np.mean(np.abs(errors)))
     rmse = float(np.sqrt(np.mean(errors ** 2)))
+    absolute_error_sum = float(np.abs(errors).sum())
+    squared_error_sum = float(np.square(errors).sum())
+    if not all(
+        np.isfinite(value)
+        for value in (mae, rmse, absolute_error_sum, squared_error_sum)
+    ):
+        raise ValueError("Validation metrics contain non-finite values")
 
     return {
         "num_examples": len(y),
         "val_mae_kwh_day": mae,
         "val_rmse_kwh_day": rmse,
+        "val_abs_error_sum_kwh": absolute_error_sum,
+        "val_squared_error_sum_kwh2": squared_error_sum,
     }

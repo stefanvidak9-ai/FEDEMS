@@ -1,6 +1,7 @@
 """Load the Phase 5 dataset assigned to one federated client."""
 
 import json
+import os
 from pathlib import Path
 
 from src.training.data import load_buildings
@@ -9,11 +10,24 @@ from src.training.data import load_buildings
 def load_client_data(
     pi_id,
     profile=2,
-    mapping_file="configs/raspberry-pi-clients.json",
-    processed_dir="Dataset/processed",
-    split_file="docs/data_reports/step21_temporal_split.csv",
+    mapping_file=None,
+    processed_dir=None,
+    split_file=None,
 ):
     """Select one building from trusted local client configuration."""
+
+    mapping_file = mapping_file or os.environ.get(
+        "FEDEMS_MAPPING_FILE",
+        "configs/raspberry-pi-clients.json",
+    )
+    processed_dir = processed_dir or os.environ.get(
+        "FEDEMS_PROCESSED_DIR",
+        "Dataset/processed",
+    )
+    split_file = split_file or os.environ.get(
+        "FEDEMS_SPLIT_FILE",
+        "docs/data_reports/step21_temporal_split.csv",
+    )
 
     with Path(mapping_file).open(encoding="utf-8") as file:
         config = json.load(file)

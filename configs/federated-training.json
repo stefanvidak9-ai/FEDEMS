@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "experiment_id": null,
+  "mapping_profile": 2,
+  "selected_clients": ["node-52", "node-53"],
+  "num_clients": 2,
+  "min_successful_clients": 2,
+  "num_rounds": 1,
+  "local_epochs": 1,
+  "batch_size": 32,
+  "learning_rate": 0.001,
+  "random_seed": 42,
+  "validation_frequency": 1,
+  "checkpoint_frequency": 1,
+  "output_directory": "results/phase8",
+  "client_timeout_seconds": 300,
+  "error_handling": "fail-fast",
+  "mapping_file": "configs/raspberry-pi-clients.json",
+  "processed_directory": "Dataset/processed",
+  "split_file": "docs/data_reports/step21_temporal_split.csv",
+  "resume_checkpoint": null
+}

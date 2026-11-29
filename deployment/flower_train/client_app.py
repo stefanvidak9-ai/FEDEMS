@@ -2,6 +2,7 @@
 
 from flwr.app import (
     ArrayRecord,
+    ConfigRecord,
     Context,
     Message,
     MetricRecord,
@@ -11,6 +12,7 @@ from flwr.clientapp import ClientApp
 
 from deployment.flower_train.client_data import load_client_data
 from deployment.flower_train.local_training import train_local_cnn
+from deployment.flower_train.model_state import load_model_state, model_state_digest
 from src.models.cnn import DailyHeatingCNN
 
 
@@ -24,20 +26,21 @@ def train(msg: Message, context: Context) -> Message:
     # The Pi identity is supplied by local SuperNode configuration,
     # not by the server's training message.
     pi_id = context.node_config["physical-pi-id"]
+    config = msg.content["config"]
+    profile = int(config.get("mapping-profile", 2))
 
     # Load only the dataset assigned to this client.
-    building_id, scaler, building = load_client_data(pi_id)
+    building_id, scaler, building = load_client_data(pi_id, profile=profile)
 
     # Construct the established Phase 6 CNN architecture.
     model = DailyHeatingCNN(num_features=len(scaler.features))
 
     # Receive global weights from Flower and load them.
     received_weights = msg.content["arrays"].to_torch_state_dict()
-    model.load_state_dict(received_weights, strict=True)
+    load_model_state(model, received_weights)
+    received_model_sha256 = model_state_digest(model.state_dict())
 
     # Read training settings from the incoming ConfigRecord.
-    config = msg.content["config"]
-
     local_epochs = int(config["local-epochs"])
     batch_size = int(config["batch-size"])
     learning_rate = float(config["lr"])
@@ -49,7 +52,11 @@ def train(msg: Message, context: Context) -> Message:
         local_epochs=local_epochs,
         batch_size=batch_size,
         learning_rate=learning_rate,
+        seed=int(config.get("random-seed", 42)),
     )
+    trained_model_sha256 = model_state_digest(model.state_dict())
+    if trained_model_sha256 == received_model_sha256:
+        raise RuntimeError("Local CNN training did not change model parameters")
 
     # Return updated CNN parameters.
     arrays = ArrayRecord(model.state_dict())
@@ -60,6 +67,7 @@ def train(msg: Message, context: Context) -> Message:
             "num-examples": metrics["num_examples"],
             "train_loss": metrics["train_loss"],
             "training_seconds": metrics["training_seconds"],
+            "server-round": int(config.get("server-round", 1)),
         }
     )
 
@@ -68,6 +76,12 @@ def train(msg: Message, context: Context) -> Message:
             {
                 "arrays": arrays,
                 "metrics": metric_record,
+                "identity": ConfigRecord({
+                    "physical-pi-id": pi_id,
+                    "building-id": building_id,
+                    "received-model-sha256": received_model_sha256,
+                    "trained-model-sha256": trained_model_sha256,
+                }),
             }
         ),
         reply_to=msg,
@@ -82,14 +96,17 @@ def evaluate(msg: Message, context: Context) -> Message:
 
     # Read the client's local identity.
     pi_id = context.node_config["physical-pi-id"]
+    config = msg.content.get("config", {})
+    profile = int(config.get("mapping-profile", 2))
 
     # Load only the assigned building.
-    building_id, scaler, building = load_client_data(pi_id)
+    building_id, scaler, building = load_client_data(pi_id, profile=profile)
 
     # Create the established CNN and load received weights.
     model = DailyHeatingCNN(num_features=len(scaler.features))
     received_weights = msg.content["arrays"].to_torch_state_dict()
-    model.load_state_dict(received_weights, strict=True)
+    load_model_state(model, received_weights)
+    received_model_sha256 = model_state_digest(model.state_dict())
 
     # Evaluate without updating model weights.
     metrics = evaluate_local_cnn(
@@ -104,6 +121,16 @@ def evaluate(msg: Message, context: Context) -> Message:
                 "num-examples": metrics["num_examples"],
                 "val_mae_kwh_day": metrics["val_mae_kwh_day"],
                 "val_rmse_kwh_day": metrics["val_rmse_kwh_day"],
+                "val_abs_error_sum_kwh": metrics["val_abs_error_sum_kwh"],
+                "val_squared_error_sum_kwh2": metrics[
+                    "val_squared_error_sum_kwh2"
+                ],
+                "server-round": int(config.get("server-round", 1)),
+            }),
+            "identity": ConfigRecord({
+                "physical-pi-id": pi_id,
+                "building-id": building_id,
+                "received-model-sha256": received_model_sha256,
             }),
         }),
         reply_to=msg,

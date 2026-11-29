@@ -16,18 +16,25 @@ The project is organized into research phases:
 - Phases 2–5: dataset preparation and preprocessing, owned by a teammate.
 - Phase 6, Steps 30–34: forecasting baselines and CNN work, owned here.
 - Phase 7, Steps 35–40: Raspberry Pi infrastructure, owned here.
-- Phase 8: future Flower/FedAvg federated learning.
+- Phase 8, Steps 41–43: Flower client/server integration and Raspberry Pi
+  federated CNN training.
 
 Steps 30–34 are implemented: Step 30 provides persistence and weekly
 seasonal-naive baselines; Step 31 defines the compact PyTorch 1D-CNN; and
 Steps 32–34 train and evaluate single-building, centralized, and independent
 local CNN experiments. See the [Phase 6 guide](docs/phase6/README.md) for the
-confirmed feature/data contract and run commands. Flower/FedAvg is future
-work; Phase 7 covers Raspberry Pi infrastructure and runtime experiments.
-The initial two-client Phase 7 setup, including a TLS-authenticated physical
-Flower smoke round and CPU CNN checks on both selected Pis, is verified.
+confirmed feature/data contract and run commands. Phase 7 covers Raspberry Pi
+infrastructure and runtime experiments. The initial two-client Phase 7 setup,
+including a TLS-authenticated physical Flower smoke round and CPU CNN checks
+on both selected Pis, is verified.
 Inventory and staged testing for the wider 17–18-device rollout remain future
 work. See the [Phase 7 guide](docs/phase7/README.md) for evidence and limits.
+Phase 8 Step 41's ClientApp and Step 42's FedAvg ServerApp are implemented.
+The two-client real-data local integration passed, and physical Step 43
+completed a secure one-round run using buildings 6479 and 6480 on node-52 and
+node-53. See the [Phase 8 guide](docs/phase8/README.md) and
+[Step 42–43 runbook](docs/phase8/step42_server.md) for results and security
+details.
 
 ## Repository Layout
 
@@ -36,9 +43,9 @@ work. See the [Phase 7 guide](docs/phase7/README.md) for evidence and limits.
 - `src/baselines/`: Step 30 lag-only forecasting and evaluation.
 - `src/models/`: reusable model architectures, including the Step 31 1D-CNN.
 - `src/training/`: Steps 32–34 CNN training and experiment entry points.
-- `src/federated/`: future Flower/FedAvg integration (Phase 8).
+- `src/federated/`: shared federated-parameter utilities (Phase 7/8).
 - `src/evaluation/`: shared original-scale regression metrics.
-- `deployment/`: Raspberry Pi setup and deployment procedures (Phase 7).
+- `deployment/`: Raspberry Pi utilities and Flower ClientApp/ServerApp.
 - `configs/`: versioned, non-secret experiment configuration.
 - `experiments/`: Phase 6 experiment reproducibility guidance.
 - `results/`: generated metrics and artifacts; generated files are ignored.
@@ -57,7 +64,7 @@ suite:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r deployment/requirements-flower.txt
 python -m pytest
 ```
 

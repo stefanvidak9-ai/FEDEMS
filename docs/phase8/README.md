@@ -9,6 +9,11 @@ Implementation: completed and locally tested.
 Hardware deployment: not performed.
 ServerApp and FedAvg aggregation: outside Step 41.
 
+Step 42 now implements the Flower FedAvg ServerApp around this ClientApp.
+See the [Step 42 server and local integration guide](step42_server.md) for
+the server strategy, test results, configuration, checkpoints, and the
+completed physical Step 43 run.
+
 Step 41 development branch:
 feature/step41-clientapp
 
@@ -193,24 +198,15 @@ results/phase8/step41/full_regression_tests.txt
 These are local logs under results/, which is Git-ignored.
 They are not part of the GitLab handover.
 
-## 10. Integration requirements for Person B
+## 10. Step 42–43 integration status
 
-The Step 41 ClientApp is not yet packaged as a complete
-Flower application for hardware deployment.
+The Step 41 handoff requirements were completed in Steps 42–43: the Flower
+ServerApp and application bundle were added, runtime imports were verified in
+the bundle, assigned Phase 5 data was staged and checked on each Pi, and
+`physical-pi-id` was provided to both SuperNodes. A secure one-round physical
+run completed with both clients. See the
+[Step 42–43 runbook](step42_server.md) for measured results and the temporary
+experiment-specific PKI details.
 
-The next integration phase must:
-- Confirm the message keys in step41_interface.md
-- Provide a ServerApp and Flower application configuration
-- Make the FEDEMS Python modules importable at runtime
-- Make each assigned building's dataset and scaler available
-  at the paths expected by the ClientApp
-- Supply physical-pi-id through local node configuration
-- Verify required dependencies on the Raspberry Pis
-- Preserve the Phase 7 hardware security configuration
-
-The existing deployment/flower_smoke/pyproject.toml belongs
-to the Phase 7 communication-only experiment and was not
-modified in Step 41.
-
-No ServerApp, aggregation or hardware training was performed
-as part of Step 41.
+The Phase 7 `deployment/flower_smoke/` application remains a separate
+communication-only experiment and was not used for the Step 43 training run.
