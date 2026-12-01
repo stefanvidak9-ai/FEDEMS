@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "experiment_id": "step44-physical-8clients-20261201-attempt2",
+  "mapping_profile": 8,
+  "selected_clients": [
+    "node-52",
+    "node-53",
+    "node-54",
+    "node-55",
+    "node-56",
+    "node-57",
+    "node-58",
+    "node-59"
+  ],
+  "num_clients": 8,
+  "min_successful_clients": 8,
+  "num_rounds": 1,
+  "local_epochs": 1,
+  "batch_size": 32,
+  "learning_rate": 0.001,
+  "random_seed": 42,
+  "validation_frequency": 1,
+  "checkpoint_frequency": 1,
+  "output_directory": "results/phase8",
+  "client_timeout_seconds": 300,
+  "error_handling": "fail-fast",
+  "mapping_file": "configs/raspberry-pi-clients.json",
+  "processed_directory": "Dataset/processed",
+  "split_file": "docs/data_reports/step21_temporal_split.csv",
+  "resume_checkpoint": null
+}

@@ -1,0 +1,44 @@
+[project]
+name = "fedems-flower-fedavg"
+version = "0.1.0"
+description = "Flower FedAvg application for FEDEMS daily heating CNN"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "flwr==1.43.0",
+    "numpy>=1.26,<3.0",
+    "pandas>=1.5",
+    "torch>=2.0",
+]
+
+[tool.flwr.app]
+publisher = "fedems"
+fab-include = [
+    "configs/federated-training.json",
+    "configs/federated-training-step44-physical-4clients.json",
+    "configs/federated-training-step44-physical-17clients.json",
+    "configs/raspberry-pi-clients.json",
+    "Dataset/processed/global_scaler.json",
+    "deployment/__init__.py",
+    "deployment/flower_train/__init__.py",
+    "deployment/flower_train/client_app.py",
+    "deployment/flower_train/client_data.py",
+    "deployment/flower_train/config.py",
+    "deployment/flower_train/local_evaluation.py",
+    "deployment/flower_train/local_training.py",
+    "deployment/flower_train/model_state.py",
+    "deployment/flower_train/server_app.py",
+    "src/__init__.py",
+    "src/data/__init__.py",
+    "src/data/feature_engineering.py",
+    "src/evaluation/__init__.py",
+    "src/evaluation/metrics.py",
+    "src/models/__init__.py",
+    "src/models/cnn.py",
+    "src/training/__init__.py",
+    "src/training/data.py",
+    "src/training/engine.py",
+]
+
+[tool.flwr.app.components]
+serverapp = "deployment.flower_train.server_app:app"
+clientapp = "deployment.flower_train.client_app:app"

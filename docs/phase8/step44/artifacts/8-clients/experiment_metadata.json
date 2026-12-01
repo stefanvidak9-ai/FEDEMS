@@ -1,0 +1,19 @@
+{
+  "experiment_id": "step44-physical-8clients-20261201-attempt2",
+  "feature_order": [
+    "HtSpace_kWh_day",
+    "Tout_mean_C",
+    "SolGlob_kWh_m2_day",
+    "WindSpd_mean_m_s"
+  ],
+  "initial_communication_round": 0,
+  "initial_model_sha256": "e60b8bb9533f18c347f56309a861259c2d6a43381317057171654bbdd77a95c7",
+  "model_config": {
+    "num_features": 4
+  },
+  "physical_deployment": false,
+  "preprocessing_reference": "Dataset/processed",
+  "resume_mode": "fresh initialization",
+  "target": "HtSpace_kWh_day",
+  "window_days": 7
+}
