@@ -1,0 +1,21 @@
+learning_method,num_buildings,experiment_status,source
+persistence,2,not_verified,
+persistence,4,phase6_test_metrics_integrated,Phase 6 Steps 33-34
+persistence,8,not_verified,
+persistence,17,not_verified,
+seasonal_naive,2,not_verified,
+seasonal_naive,4,phase6_test_metrics_integrated,Phase 6 Steps 33-34
+seasonal_naive,8,not_verified,
+seasonal_naive,17,not_verified,
+centralized_cnn,2,not_verified,
+centralized_cnn,4,test_predictions_and_metrics_verified,Phase 6 Step 33
+centralized_cnn,8,not_verified,
+centralized_cnn,17,not_verified,
+local_only_cnn,2,not_verified,
+local_only_cnn,4,test_predictions_and_metrics_verified,Phase 6 Step 34
+local_only_cnn,8,not_verified,
+local_only_cnn,17,not_verified,
+fedavg_cnn,2,physical_run_complete_checkpoint_not_archived,Phase 8 Steps 43-44
+fedavg_cnn,4,test_predictions_and_metrics_verified,Phase 8 Step 44
+fedavg_cnn,8,test_predictions_and_metrics_verified,Phase 8 Step 44
+fedavg_cnn,17,test_predictions_and_metrics_verified,Phase 8 Step 44

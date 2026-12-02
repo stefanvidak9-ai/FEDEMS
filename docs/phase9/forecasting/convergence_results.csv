@@ -1,0 +1,4 @@
+method,num_clients,round,validation_samples,validation_mae_kwh_day,validation_rmse_kwh_day,source_checkpoint,convergence_assessable
+fedavg_cnn,4,1,236,164.6305764480866,224.24688413676515,docs/phase8/step44/artifacts/4-clients/checkpoints/global_best.pt,no
+fedavg_cnn,8,1,472,169.55418600654414,228.11112896448404,docs/phase8/step44/artifacts/8-clients/checkpoints/global_best.pt,no
+fedavg_cnn,17,1,1003,202.71223083519632,263.2196704156578,docs/phase8/step44/artifacts/17-clients/checkpoints/global_best.pt,no
