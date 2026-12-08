@@ -1,7 +1,6 @@
 # Phase 9 — Step 45 Experimental Protocol
 
-Status: Person A finalized; independent review not claimed
-Responsible: Person A
+Status: Protocol and evidence audit complete; no external independent review claimed
 Scope: Steps 45–46 (forecasting evaluation only)
 
 ## 1. Forecasting task
@@ -41,8 +40,9 @@ Do not claim missing configurations were executed.
   different file bytes, not different JSON values.
 - Both implementations reference DailyHeatingCNN.
 
-Additional test-data and checkpoint compatibility
-checks must precede final model comparisons.
+The Step 45–48 audit completed the test-target/date, archived prediction,
+checkpoint-reference and cross-method alignment checks. Results and unresolved
+limitations are recorded in [the Phase 9 audit](../../docs/phase9/step45-48-audit.md).
 
 ## 4. Evaluation methods
 
@@ -93,12 +93,14 @@ may be claimed without additional experiments.
 
 ## 6. Step 46 outputs
 
-- forecasting_metrics.csv
-- per_building_metrics.csv
-- predictions/
-- convergence_results.csv, where supported
-- Forecasting figures
-- Step 46 evaluation documentation
+- Archived CNN predictions and figures are under
+  `docs/phase9/forecasting/`.
+- The reproducible integrated build writes
+  `results/phase9/experiment_results.csv`,
+  `results/phase9/prediction_metrics.csv`,
+  `results/phase9/hardware_metrics.csv`, and `results/phase9/figures/`.
+- Rebuild instructions and output descriptions are in
+  [the Phase 9 README](../../docs/phase9/README.md).
 
 Convergence across rounds cannot be established
 from single-round experiments.
@@ -107,10 +109,10 @@ Do not fabricate missing results or measurements.
 
 ## 7. Scope and handover
 
-Person A handles forecasting methodology,
-predictions, accuracy metrics and figures.
-
-Person B handles hardware resource evaluation
-and the final integrated comparison (Steps 47–48).
-
-Person A finalized this protocol. Unresolved limitations are documented in the Phase 9 README.
+This protocol defines the forecasting evaluation (Steps 45–46). Hardware
+sampling and the integrated method comparison (Steps 47–48) are documented in
+the [Phase 9 README](../../docs/phase9/README.md). Historical CPU/RAM samples
+were not collected; the monitor implementation is not physical measurement
+evidence. Unresolved limitations and Phase 10 prerequisites are documented in
+the [audit](../../docs/phase9/step45-48-audit.md) and
+[readiness note](../../docs/phase9/phase10-readiness.md).

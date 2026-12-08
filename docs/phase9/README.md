@@ -1,193 +1,121 @@
-# FEDEMS — Phase 9: Forecasting Evaluation
+# FEDEMS Phase 9 — Experimental Evaluation
 
-## Scope and responsibility
+## Status at 2026-12-08
 
-**Person A:** Step 45 (controlled experimental design) and
-Step 46 (forecasting accuracy evaluation).
+| Step | Status | Evidence and remaining limit |
+|---|---|---|
+| 45 — Controlled experiments | **PARTIALLY COMPLETE** | The configurations, four-building data alignment, and training budgets were audited and recorded in [`experiment_matrix.csv`](../../experiments/phase9/experiment_matrix.csv). Phase 6 and Phase 8 share seed 42, but the archived Step 44 initial-weight digest does not reproduce from the current local model initializer; exact cross-environment initial-weight equality is therefore unverified. Phase 6 also used up to 100 epochs while FedAvg used one local epoch and one round. |
+| 46 — Prediction quality | **VERIFIED** | All 1,710 archived CNN predictions were checked against the official Phase 5 test targets/dates. There are 45 observations per building, no duplicate/missing/non-finite rows, and pooled MAE/RMSE/R² were recomputed from predictions. |
+| 47 — Raspberry Pi resources | **IMPLEMENTED BUT NOT FULLY VERIFIED** | The 4/8/17-client physical archives provide per-client local training-loop times, round times, aggregation processing times, and participation status. No archived CPU/RAM samples or per-client network byte counts exist. A tested `/proc` monitor is ready for an authorized physical measurement; it has not yet been run on a Pi. |
+| 48 — Method comparison | **VERIFIED, DESCRIPTIVE** | Centralized, local-only, FedAvg, persistence, and weekly seasonal-naive predictions were compared on the same 180 held-out targets for buildings 6479–6482. Training budgets are unequal, and the 8/17-client results use larger nested building populations; do not infer a causal client-count effect. |
 
-**Person B:** Step 47 (hardware performance) and
-Step 48 (integrated model comparison).
+Phase 9 is **not fully complete** until Step 47 receives physical CPU/RAM monitoring evidence and the Step 45 initialization reproducibility discrepancy is resolved or accepted as a limitation.
 
-This package completes Person A's forecasting evaluation using
-the experiments already performed. No additional training was
-conducted during Phase 9.
+## Forecasting contract and dataset validation
 
-## 1. Dataset and forecasting task
+- Dataset: COFACTOR Residential Dataset 1; target `HtSpace_kWh_day` in kWh/day.
+- Each prediction uses the preceding seven complete days and predicts the next day.
+- Input shape: `[4, 7]`; feature order is `HtSpace_kWh_day`,
+  `Tout_mean_C`, `SolGlob_kWh_m2_day`, `WindSpd_mean_m_s`.
+- Phase 5 global training-only z-score scaling and chronological partitions
+  are preserved. The held-out test period is 2022-11-07 through 2022-12-21
+  (45 target dates per building).
+- Every archived prediction's actual value matches the inverse-transformed
+  Phase 5 test target for its `(building_id, target_date)` key.
+- No predictions were clipped. Archived CNN prediction ranges are finite and
+  non-negative; detailed inputs and outputs remain in the prediction CSVs.
 
-- Dataset: COFACTOR Residential Dataset 1
-- Target: next-day `HtSpace_kWh_day` (kWh/day)
-- Input: preceding seven complete days
-- Input shape: `[4, 7]`
-- Features: heating history, outdoor temperature,
-  global solar irradiation and wind speed
-- Scaling: Phase 5 global training-only z-score
-- Splits: chronological train / validation / test
-- Test observations: 45 per building
+## Main four-building test results
 
-The main comparison uses buildings 6479–6482, giving 180
-identical held-out test observations per method.
+The following methods use the same 180 building/date targets. MAE and RMSE
+are pooled over observations; R² is computed from pooled SSE/SST. Macro
+building averages are separately available in
+[`prediction_metrics.csv`](../../results/phase9/prediction_metrics.csv).
 
-## 2. Dataset consistency
-
-- The 4-client FedAvg mapping corresponds to buildings
-  6479, 6480, 6481 and 6482.
-- All 416 Phase 6 validation/test date assignments match
-  the official Step 21 chronological splits.
-- The Phase 6 scaler file has a different byte-level
-  SHA-256 from the current GitLab scaler, but their parsed
-  JSON contents are identical.
-- The building 6479 training-window file hash matches
-  the Phase 6 record.
-- Centralized, local-only and FedAvg checkpoints passed
-  architecture, feature-order, window and target-scaling
-  compatibility checks.
-
-## 3. Forecasting test results
-
-### Four-building comparison
-
-| Model | MAE (kWh/day) | RMSE (kWh/day) |
-|---|---:|---:|
-| Persistence | 53.583 | 80.126 |
-| Centralized CNN | 142.569 | 181.910 |
-| Local-only CNN | 163.782 | 202.620 |
-| Weekly seasonal naive | 228.111 | 289.724 |
-| FedAvg CNN, 1 round | 742.993 | 806.156 |
-
-Persistence achieves the lowest test error in this
-experiment. These results must not be interpreted as
-evidence that federated learning is inherently inferior.
-
-### Additional available CNN evaluations
-
-| Model | Buildings | MAE | RMSE | R² |
-|---|---:|---:|---:|---:|
-| Single-building CNN | 1 | 188.042 | 226.154 | 0.552 |
-| FedAvg CNN | 8 | 756.767 | 818.254 | -5.811 |
-| FedAvg CNN | 17 | 876.194 | 969.355 | -4.247 |
-
-The single-building result is a separate diagnostic.
-The 8- and 17-building experiments use different test
-populations from the 4-building comparison.
-
-Full precision results, including R² and per-building
-metrics, are in `forecasting/`.
-
-## 4. Heating-demand regime analysis
-
-For the four-building test set, demand was grouped by
-observed daily heating demand:
-
-- Low demand: bottom quartile, at most 1085.50 kWh/day
-- High demand: top quartile, at least 1379.25 kWh/day
-
-| Model | Low MAE | High MAE | High bias |
+| Method | MAE (kWh/day) | RMSE (kWh/day) | R² |
 |---|---:|---:|---:|
-| Centralized CNN | 116.98 | 145.27 | -117.34 |
-| Local-only CNN | 106.96 | 199.58 | -193.16 |
-| FedAvg CNN | 270.96 | 1090.58 | -1090.58 |
+| Persistence | 53.583 | 80.126 | 0.9366 |
+| Centralized CNN | 142.569 | 181.910 | 0.6730 |
+| Local-only CNN | 163.782 | 202.620 | 0.5943 |
+| FedAvg CNN, 4 buildings | 742.993 | 806.156 | -5.4220 |
+| Weekly seasonal naive | 228.111 | 289.724 | 0.1705 |
 
-All values are in kWh/day. Bias is predicted minus actual.
+Persistence is the best of these measured test predictors. On this run,
+centralized CNN reduced MAE by 12.9% relative to local-only CNN, while FedAvg
+had substantially larger errors than both CNNs and persistence. The FedAvg
+test R² below zero means its pooled predictions were worse than predicting
+the pooled observed mean. These are descriptive results from one seed and
+one FedAvg round, not evidence that federated learning is generally inferior.
 
-The single-round FedAvg model substantially underpredicts
-high heating demand.
+The 8- and 17-building FedAvg test results are 756.767 / 818.254 and
+876.194 / 969.355 kWh/day MAE / RMSE, respectively. Their populations
+increase with the client count and are not directly controlled comparisons.
+The 2-client physical run has no archived global checkpoint or test
+predictions; no 2-client test metric is reported.
 
-The 4-client FedAvg model's validation mean observed demand
-was approximately 337.82 kWh/day, versus 1173.78 kWh/day
-in the test period. This seasonal difference is a possible
-contributor to poor generalization, but causality has not
-been established.
+## Physical resource evidence
 
-## 5. FedAvg verification and convergence
+For the archived Step 44 runs:
 
-The four-client checkpoint reproduced its archived physical
-validation metrics:
+- 4 clients: average local training loop 0.0518 s/client; maximum 0.0698 s;
+  server-observed round 9.8875 s; 4/4 clients succeeded, zero failures.
+- 8 clients: average 0.0332 s/client; maximum 0.0641 s; round 12.9148 s;
+  8/8 succeeded, zero failures.
+- 17 clients: average 0.0517 s/client; maximum 0.1853 s; round 20.5429 s;
+  17/17 succeeded, zero failures.
+- Server `aggregation_seconds` were 0.0120, 0.0129 and 0.0235 s,
+  respectively. The server field is not a full exclusive decomposition of
+  the round.
+- Step 43's two-client run reports 12 seconds of aggregate ClientApp compute
+  and 27 KB inbound / 49 KB outbound for the Flower run. These figures are
+  not per-client timings, exact byte counts, or a comparable round duration.
 
-- Validation MAE: approximately 164.631 kWh/day
-- Validation RMSE: approximately 224.247 kWh/day
-- Validation observations: 236
+The archived `training_seconds` covers the local training loop and final
+training-loss pass, not data loading, model serialization, validation, or
+communication. Total round time is much larger than that local loop, but the
+archives do not isolate communication, synchronization, process startup, or
+wait time. CPU utilization, RAM, exact model payload bytes, and per-client
+network bytes were not measured. No CPU/RAM zeroes or simulated values have
+been inserted into the generated hardware CSV.
 
-Archived physical experiments used:
+## Files and reproduction
 
-- Client counts: 2, 4, 8 and 17
-- Communication rounds: 1
-- Local epochs: 1
-- Batch size: 32
-- Learning rate: 0.001
-- Random seed: 42
+Tracked audit and protocol:
 
-Convergence cannot be assessed from a single communication
-round. The available round-one results are recorded in
-`forecasting/convergence_results.csv`.
+- [`step45-48-audit.md`](step45-48-audit.md)
+- [`step47_pi_resources.md`](step47_pi_resources.md)
+- [`phase10-readiness.md`](phase10-readiness.md)
+- [`experiment_protocol.md`](../../experiments/phase9/experiment_protocol.md)
+- [`experiment_matrix.csv`](../../experiments/phase9/experiment_matrix.csv)
+- Existing predictions, metrics, and figures under `forecasting/`
+- Physical run configuration, checkpoints, and logs under
+  [`docs/phase8/step44/`](../phase8/step44/)
 
-The original 2-client physical run was completed in Phase 8,
-but its global checkpoint was not archived for Phase 9 test
-evaluation. No 2-client test result is claimed.
+Generated local outputs (ignored by Git) are in `results/phase9/`:
 
-## 6. Scientific limitations
+- `experiment_results.csv`
+- `prediction_metrics.csv`
+- `hardware_metrics.csv`
+- `figures/` — pooled test comparison, per-building MAE, building 6479
+  forecasts, physical round runtime, per-client local runtime, participation,
+  and FedAvg validation/test-by-profile.
 
-1. Phase 6 CNNs used up to 100 epochs with early stopping;
-   Phase 8 FedAvg used one local epoch in one round.
-   Training budgets are not matched.
-2. Increasing FedAvg client count also changes the number
-   of buildings and the data population. Differences in
-   accuracy cannot be attributed solely to client count.
-3. No repeated-seed experiments or uncertainty intervals
-   are available.
-4. Only observed experimental results are reported.
-   Missing configurations are marked in the matrix.
-5. The existing physical-run metadata contains a known
-   `physical_deployment: false` reporting inconsistency.
-   The Step 44 experiments were executed on Raspberry Pis.
-6. Step 47 hardware resource analysis and Step 48
-   integrated comparison are outside Person A's scope.
-7. The Phase 6 original checkpoints were provided separately
-   by Person B; they are not part of this Phase 9 archive.
+Rebuild those files from the repository root with the project's Python 3.11–3.13
+environment:
 
-## 7. Files and reproducibility
+```powershell
+python -m pip install -r requirements.txt -r requirements-phase9.txt
+python -m scripts.phase9.build_phase9_package
+python -m pytest -q tests/test_phase9_analysis.py tests/test_phase9_pi_resource_monitor.py
+```
 
-Protocol and matrix:
+The build command validates archived forecasts against the local Phase 5
+arrays and refuses to overwrite an existing output file. Use a new
+`--output-dir` to retain prior generated versions. Original Phase 6
+checkpoints remain local under `results/phase6/`; archived FedAvg checkpoints
+are in `docs/phase8/step44/artifacts/`. The two-client checkpoint was not
+archived.
 
-- `../../experiments/phase9/experiment_protocol.md`
-- `../../experiments/phase9/experiment_matrix.csv`
-
-Evaluation scripts:
-
-- `../../scripts/phase9/generate_test_predictions.py`
-- `../../scripts/phase9/calculate_forecasting_metrics.py`
-- `../../scripts/phase9/integrate_baselines.py`
-- `../../scripts/phase9/create_forecasting_figures.py`
-
-Archived results:
-
-- `forecasting/forecasting_metrics_complete.csv`
-- `forecasting/per_building_metrics_complete.csv`
-- `forecasting/heating_regime_metrics.csv`
-- `forecasting/convergence_results.csv`
-- `forecasting/predictions/`
-- `forecasting/figures/`
-
-Original FedAvg checkpoints and physical experiment records
-are archived under `docs/phase8/step44/`.
-
-The scripts rely on the original Phase 5 inputs and the
-separately provided Phase 6 artifacts. Their paths should be
-reviewed when reproducing the evaluation on another machine.
-
-## 8. Handover to Person B
-
-Person A's Step 45–46 results are ready for use in Step 48.
-
-Person B should account for the unequal training budgets,
-seasonal test-set shift, persistence baseline performance,
-absence of multi-round convergence measurements and
-differences in participating buildings.
-
-Existing Step 44 hardware and communication logs are
-available under `docs/phase8/step44/artifacts/` for
-Person B's Step 47 work.
-
-No further experiments are included in Person A's
-Phase 9 deliverables. Any model-improvement experiments
-should be planned jointly after the original Phase 9
-evaluation is completed.
+Phase 10 Steps 49 and 50 are not defined in this repository. See the readiness
+note for the exact external requirements needed before claiming Phase 10 is
+formally ready.

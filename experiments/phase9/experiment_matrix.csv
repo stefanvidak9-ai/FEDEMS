@@ -1,21 +1,21 @@
-learning_method,num_buildings,experiment_status,source
-persistence,2,not_verified,
-persistence,4,phase6_test_metrics_integrated,Phase 6 Steps 33-34
-persistence,8,not_verified,
-persistence,17,not_verified,
-seasonal_naive,2,not_verified,
-seasonal_naive,4,phase6_test_metrics_integrated,Phase 6 Steps 33-34
-seasonal_naive,8,not_verified,
-seasonal_naive,17,not_verified,
-centralized_cnn,2,not_verified,
-centralized_cnn,4,test_predictions_and_metrics_verified,Phase 6 Step 33
-centralized_cnn,8,not_verified,
-centralized_cnn,17,not_verified,
-local_only_cnn,2,not_verified,
-local_only_cnn,4,test_predictions_and_metrics_verified,Phase 6 Step 34
-local_only_cnn,8,not_verified,
-local_only_cnn,17,not_verified,
-fedavg_cnn,2,physical_run_complete_checkpoint_not_archived,Phase 8 Steps 43-44
-fedavg_cnn,4,test_predictions_and_metrics_verified,Phase 8 Step 44
-fedavg_cnn,8,test_predictions_and_metrics_verified,Phase 8 Step 44
-fedavg_cnn,17,test_predictions_and_metrics_verified,Phase 8 Step 44
+learning_method,num_buildings,experiment_id,experiment_status,building_ids,training_samples,validation_samples,test_samples,random_seed,initial_model_sha256,model_architecture,optimizer,epoch_limit_or_rounds,selected_epochs_or_local_epochs,batch_size,learning_rate,checkpoint_selection,checkpoint_reference,test_predictions_reference,evidence,comparability_notes
+persistence,2,,not_verified,,,,,,,,,,,,,,,,,No verified 2-building persistence evaluation is archived.
+persistence,4,step30-persistence-4buildings-test,verified_test_metrics,6479;6480;6481;6482,,,180,,,,not_applicable,not_applicable,,,,deterministic lag-1 forecast,,results/phase9/prediction_metrics.csv,Phase 6 Step 33 comparison.csv,Same 180 test targets as the primary CNN comparison.
+persistence,8,,not_verified,,,,,,,,,,,,,,,,,No verified 8-building persistence evaluation is archived.
+persistence,17,,not_verified,,,,,,,,,,,,,,,,,No verified 17-building persistence evaluation is archived.
+seasonal_naive,2,,not_verified,,,,,,,,,,,,,,,,,No verified 2-building seasonal-naive evaluation is archived.
+seasonal_naive,4,step30-weekly-seasonal-naive-4buildings-test,verified_test_metrics,6479;6480;6481;6482,,,180,,,,not_applicable,not_applicable,,,,deterministic lag-7 forecast,,results/phase9/prediction_metrics.csv,Phase 6 Step 33 comparison.csv,Same 180 test targets as the primary CNN comparison.
+seasonal_naive,8,,not_verified,,,,,,,,,,,,,,,,,No verified 8-building seasonal-naive evaluation is archived.
+seasonal_naive,17,,not_verified,,,,,,,,,,,,,,,,,No verified 17-building seasonal-naive evaluation is archived.
+centralized_cnn,2,,not_verified,,,,,,,,,,,,,,,,,No verified 2-building centralized CNN test evaluation is archived.
+centralized_cnn,4,step33-centralized-cnn-4buildings-seed42,verified_test_predictions_and_metrics,6479;6480;6481;6482,812,236,180,42,,DailyHeatingCNN Step 31,Adam,100 max epochs,selected best epoch 38,32,0.001,lowest pooled validation RMSE,results/phase6/step33/best_model.pt,docs/phase9/forecasting/predictions/centralized_cnn_4buildings_test.csv,results/phase6/step33/metrics.json,Phase 6 maximum/early-stop budget differs from one-round FedAvg.
+centralized_cnn,8,,not_verified,,,,,,,,,,,,,,,,,No verified 8-building centralized CNN test evaluation is archived.
+centralized_cnn,17,,not_verified,,,,,,,,,,,,,,,,,No verified 17-building centralized CNN test evaluation is archived.
+local_only_cnn,2,,not_verified,,,,,,,,,,,,,,,,,No verified 2-building local-only test evaluation is archived.
+local_only_cnn,4,step34-local-only-cnn-4buildings-seed42,verified_test_predictions_and_metrics,6479;6480;6481;6482,812,236,180,42,,DailyHeatingCNN Step 31,Adam,100 max epochs,selected best epochs 19;17;17;17,32,0.001,lowest per-building validation RMSE,results/phase6/step34/building_<id>/best_model.pt,docs/phase9/forecasting/predictions/local_only_cnn_4buildings_test.csv,results/phase6/step34/metrics.json,Phase 6 maximum/early-stop budget differs from one-round FedAvg.
+local_only_cnn,8,,not_verified,,,,,,,,,,,,,,,,,No verified 8-building local-only test evaluation is archived.
+local_only_cnn,17,,not_verified,,,,,,,,,,,,,,,,,No verified 17-building local-only test evaluation is archived.
+fedavg_cnn,2,step43-physical-2clients,physical_run_complete_checkpoint_not_archived,6479;6480,406,118,90,42,,DailyHeatingCNN Step 31,Adam,1 communication round,1 local epoch,32,0.001,not recorded,,not available,docs/phase8/step44/run_manifest.json,No held-out test prediction is claimed; run record lacks checkpoint and comparable initial-weight hash.
+fedavg_cnn,4,step44-physical-4clients,verified_test_predictions_and_physical_run,6479;6480;6481;6482,812,236,180,42,e60b8bb9533f18c347f56309a861259c2d6a43381317057171654bbdd77a95c7,DailyHeatingCNN Step 31,Adam,1 communication round,1 local epoch,32,0.001,lowest global validation RMSE,docs/phase8/step44/artifacts/4-clients/checkpoints/global_best.pt,docs/phase9/forecasting/predictions/fedavg_cnn_4buildings_test.csv,docs/phase8/step44/artifacts/4-clients; controller run archive,Same four buildings/test dates as centralized and local methods; training budgets differ.
+fedavg_cnn,8,step44-physical-8clients,verified_test_predictions_and_physical_run,6479;6480;6481;6482;6483;6484;6485;6486,1624,472,360,42,e60b8bb9533f18c347f56309a861259c2d6a43381317057171654bbdd77a95c7,DailyHeatingCNN Step 31,Adam,1 communication round,1 local epoch,32,0.001,lowest global validation RMSE,docs/phase8/step44/artifacts/8-clients/checkpoints/global_best.pt,docs/phase9/forecasting/predictions/fedavg_cnn_8buildings_test.csv,docs/phase8/step44/artifacts/8-clients; controller run archive,Population expands with client count; descriptive only.
+fedavg_cnn,17,step44-physical-17clients,verified_test_predictions_and_physical_run,6479;6480;6481;6482;6483;6484;6485;6486;6487;6488;6489;6490;6491;6492;6493;6494;6495,3451,1003,765,42,e60b8bb9533f18c347f56309a861259c2d6a43381317057171654bbdd77a95c7,DailyHeatingCNN Step 31,Adam,1 communication round,1 local epoch,32,0.001,lowest global validation RMSE,docs/phase8/step44/artifacts/17-clients/checkpoints/global_best.pt,docs/phase9/forecasting/predictions/fedavg_cnn_17buildings_test.csv,docs/phase8/step44/artifacts/17-clients; controller run archive,Population expands with client count; descriptive only.
