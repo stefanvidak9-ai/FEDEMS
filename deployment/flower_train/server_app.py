@@ -275,6 +275,7 @@ class QuorumFedAvg(FedAvg):
                 self.experiment_config.random_seed
             )
             message.content["config"]["server-round"] = absolute_round
+            message.content["config"]["experiment-id"] = self.experiment_config.experiment_id
         return messages
 
     def configure_evaluate(
@@ -294,6 +295,7 @@ class QuorumFedAvg(FedAvg):
             message.content["config"]["server-round"] = (
                 self.round_offset + server_round
             )
+            message.content["config"]["experiment-id"] = self.experiment_config.experiment_id
         return messages
 
     def aggregate_train(self, server_round: int, replies):

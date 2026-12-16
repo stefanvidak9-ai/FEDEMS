@@ -11,6 +11,7 @@ from flwr.app import (
 from flwr.clientapp import ClientApp
 
 from deployment.flower_train.client_data import load_client_data
+from deployment.flower_train.hardware_monitor import monitor_stage
 from deployment.flower_train.local_training import train_local_cnn
 from deployment.flower_train.model_state import load_model_state, model_state_digest
 from src.models.cnn import DailyHeatingCNN
@@ -46,14 +47,22 @@ def train(msg: Message, context: Context) -> Message:
     learning_rate = float(config["lr"])
 
     # Train only on this building's training split.
-    metrics = train_local_cnn(
-        model,
-        building.splits["train"],
-        local_epochs=local_epochs,
-        batch_size=batch_size,
-        learning_rate=learning_rate,
-        seed=int(config.get("random-seed", 42)),
-    )
+    with monitor_stage(
+        experiment_id=config.get("experiment-id"),
+        physical_pi_id=pi_id,
+        building_id=building_id,
+        mapping_profile=profile,
+        round_number=int(config.get("server-round", 1)),
+        stage="train",
+    ):
+        metrics = train_local_cnn(
+            model,
+            building.splits["train"],
+            local_epochs=local_epochs,
+            batch_size=batch_size,
+            learning_rate=learning_rate,
+            seed=int(config.get("random-seed", 42)),
+        )
     trained_model_sha256 = model_state_digest(model.state_dict())
     if trained_model_sha256 == received_model_sha256:
         raise RuntimeError("Local CNN training did not change model parameters")
@@ -109,11 +118,19 @@ def evaluate(msg: Message, context: Context) -> Message:
     received_model_sha256 = model_state_digest(model.state_dict())
 
     # Evaluate without updating model weights.
-    metrics = evaluate_local_cnn(
-        model,
-        building.splits["validation"],
-        scaler,
-    )
+    with monitor_stage(
+        experiment_id=config.get("experiment-id"),
+        physical_pi_id=pi_id,
+        building_id=building_id,
+        mapping_profile=profile,
+        round_number=int(config.get("server-round", 1)),
+        stage="evaluate",
+    ):
+        metrics = evaluate_local_cnn(
+            model,
+            building.splits["validation"],
+            scaler,
+        )
 
     evaluation_metrics = {
                 "num-examples": metrics["num_examples"],
