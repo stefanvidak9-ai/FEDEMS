@@ -29,6 +29,12 @@ class FederatedConfig:
     processed_directory: str
     split_file: str
     resume_checkpoint: str | None
+    initial_checkpoint: str | None = None
+    deployment_mode: str = "local"
+    early_stopping_enabled: bool = False
+    early_stopping_start_round: int = 20
+    early_stopping_patience: int = 15
+    early_stopping_min_delta: float = 0.0
 
     @classmethod
     def from_mapping(cls, raw: dict[str, Any]) -> FederatedConfig:
@@ -52,6 +58,12 @@ class FederatedConfig:
             "processed_directory",
             "split_file",
             "resume_checkpoint",
+            "initial_checkpoint",
+            "deployment_mode",
+            "early_stopping_enabled",
+            "early_stopping_start_round",
+            "early_stopping_patience",
+            "early_stopping_min_delta",
         }
         unknown = set(raw) - expected
         if unknown:
@@ -88,6 +100,18 @@ class FederatedConfig:
             processed_directory=_nonempty_str(raw, "processed_directory"),
             split_file=_nonempty_str(raw, "split_file"),
             resume_checkpoint=_optional_str(raw, "resume_checkpoint"),
+            initial_checkpoint=_optional_str(raw, "initial_checkpoint"),
+            deployment_mode=_deployment_mode(raw),
+            early_stopping_enabled=_boolean(raw, "early_stopping_enabled", False),
+            early_stopping_start_round=_positive_int_or_default(
+                raw, "early_stopping_start_round", 20
+            ),
+            early_stopping_patience=_positive_int_or_default(
+                raw, "early_stopping_patience", 15
+            ),
+            early_stopping_min_delta=_float_or_default(
+                raw, "early_stopping_min_delta", 0.0
+            ),
         )
         num_clients = raw.get("num_clients")
         if (
@@ -104,6 +128,17 @@ class FederatedConfig:
             )
         if config.error_handling != "fail-fast":
             raise ValueError("error_handling must be 'fail-fast'")
+        if config.initial_checkpoint is not None and config.resume_checkpoint is not None:
+            raise ValueError("initial_checkpoint and resume_checkpoint cannot both be set")
+        if (
+            config.early_stopping_enabled
+            and config.early_stopping_start_round > config.num_rounds
+        ):
+            raise ValueError(
+                "early_stopping_start_round cannot exceed num_rounds"
+            )
+        if config.early_stopping_min_delta < 0.0:
+            raise ValueError("early_stopping_min_delta cannot be negative")
         if config.experiment_id is not None and (
             not isinstance(config.experiment_id, str)
             or not config.experiment_id.strip()
@@ -171,3 +206,40 @@ def _optional_str(values: dict[str, Any], key: str) -> str | None:
     if value is not None and (not isinstance(value, str) or not value.strip()):
         raise ValueError(f"{key} must be null or a non-empty string")
     return value
+
+
+def _deployment_mode(values: dict[str, Any]) -> str:
+    value = values.get("deployment_mode", "local")
+    if value not in {"local", "simulation", "physical"}:
+        raise ValueError(
+            "deployment_mode must be one of: local, simulation, physical"
+        )
+    return str(value)
+
+
+def _boolean(values: dict[str, Any], key: str, default: bool) -> bool:
+    value = values.get(key, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be a boolean")
+    return value
+
+
+def _positive_int_or_default(
+    values: dict[str, Any], key: str, default: int
+) -> int:
+    value = values.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ValueError(f"{key} must be a positive integer")
+    return value
+
+
+def _float_or_default(
+    values: dict[str, Any], key: str, default: float
+) -> float:
+    value = values.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{key} must be a finite non-negative number")
+    result = float(value)
+    if not math.isfinite(result) or result < 0.0:
+        raise ValueError(f"{key} must be a finite non-negative number")
+    return result

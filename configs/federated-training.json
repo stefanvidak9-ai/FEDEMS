@@ -18,5 +18,11 @@
   "mapping_file": "configs/raspberry-pi-clients.json",
   "processed_directory": "Dataset/processed",
   "split_file": "docs/data_reports/step21_temporal_split.csv",
-  "resume_checkpoint": null
+  "resume_checkpoint": null,
+  "initial_checkpoint": null,
+  "deployment_mode": "local",
+  "early_stopping_enabled": false,
+  "early_stopping_start_round": 20,
+  "early_stopping_patience": 15,
+  "early_stopping_min_delta": 0.0
 }

@@ -332,6 +332,45 @@ def test_global_validation_pools_errors_before_rmse():
     assert result["num-validation-examples"] == 5
 
 
+def test_global_validation_pools_r2_from_actual_and_squared_sums():
+    records = [
+        RecordDict(
+            {
+                "metrics": MetricRecord(
+                    {
+                        "num-examples": 2,
+                        "val_abs_error_sum_kwh": 2.0,
+                        "val_squared_error_sum_kwh2": 2.0,
+                        "val_actual_sum_kwh": 10.0,
+                        "val_actual_squared_sum_kwh2": 50.0,
+                    }
+                )
+            }
+        ),
+        RecordDict(
+            {
+                "metrics": MetricRecord(
+                    {
+                        "num-examples": 3,
+                        "val_abs_error_sum_kwh": 12.0,
+                        "val_squared_error_sum_kwh2": 48.0,
+                        "val_actual_sum_kwh": 30.0,
+                        "val_actual_squared_sum_kwh2": 450.0,
+                    }
+                )
+            }
+        ),
+    ]
+    result = aggregate_global_validation_metrics(records, "num-examples")
+    actual_sum = 40.0
+    actual_squared_sum = 500.0
+    count = 5
+    sse = 50.0
+    sst = actual_squared_sum - actual_sum * actual_sum / count
+    expected_r2 = 1.0 - sse / sst
+    assert result["global_val_r2"] == pytest.approx(expected_r2)
+
+
 def test_training_metric_aggregation_does_not_mix_global_validation():
     records = [
         RecordDict(
@@ -423,6 +462,87 @@ def test_federated_config_is_reproducible_and_rejects_wrong_client_count():
     raw["num_clients"] = 1
     with pytest.raises(ValueError, match="num_clients"):
         FederatedConfig.from_mapping(raw)
+
+
+def test_block1_four_client_configs_are_valid(tmp_path):
+    from glob import glob
+
+    for path in glob(str(ROOT / "configs" / "fedavg-block1-*.json")):
+        config = load_federated_config(path)
+        assert config.selected_clients == (
+            "node-52",
+            "node-53",
+            "node-54",
+            "node-55",
+        )
+        assert config.mapping_profile == 4
+        assert config.local_epochs == 1
+        assert config.batch_size == 32
+        assert config.learning_rate == pytest.approx(0.001)
+        assert config.deployment_mode in {"local", "simulation", "physical"}
+        if config.initial_checkpoint:
+            assert (ROOT / config.initial_checkpoint).is_file()
+
+
+def test_validation_early_stopping_trigger_is_recorded(tmp_path):
+    config = _config(
+        tmp_path,
+        num_rounds=3,
+        early_stopping_enabled=True,
+        early_stopping_start_round=2,
+        early_stopping_patience=1,
+        early_stopping_min_delta=0.0,
+    )
+    strategy, _, _, _ = _strategy(tmp_path, config)
+    strategy._last_validation_rmse = 100.0
+    event = {
+        "round": 2,
+        "successful_clients": ["node-52", "node-53"],
+    }
+    strategy._finish_round(
+        2,
+        event,
+        MetricRecord(
+            {
+                "global_val_mae_kwh_day": 110.0,
+                "global_val_rmse_kwh_day": 110.0,
+                "num-validation-examples": 118,
+                "num-clients": 2,
+            }
+        ),
+    )
+    assert strategy._early_stopping_triggered is True
+    assert event["early_stopping"]["triggered"] is True
+
+
+def test_canonical_initial_checkpoints_reproduce_seed_digests():
+    for seed, expected in (
+        (42, "2430ca579710f884da73cd59bc7759158cf82176512df3bfb87acb91b75c2608"),
+        (43, "860a8093c391a7c8e16f29ffb3a2713695f0b93fca687010856bacc659549365"),
+        (44, "aab46d15b172feeb9ffc80437143fe9d0d378d3111428a946b6b64e399c486f2"),
+    ):
+        path = ROOT / "artifacts" / "block1" / f"canonical_initial_seed{seed}.pt"
+        assert path.is_file()
+        payload = torch.load(path, map_location="cpu", weights_only=True)
+        assert payload["communication_round"] == 0
+        assert payload["random_seed"] == seed
+        model = create_global_model(4, seed)
+        load_model_state(model, payload["model_state_dict"])
+        assert model_state_digest(model.state_dict()) == expected
+
+
+def test_standalone_pi_verifier_matches_canonical_seed42():
+    from scripts.block1.verify_canonical_initial_model_pi import verify
+
+    result = verify(
+        ROOT / "artifacts" / "block1" / "canonical_initial_seed42.pt",
+        seed=42,
+    )
+    assert result["model_state_digest"] == (
+        "2430ca579710f884da73cd59bc7759158cf82176512df3bfb87acb91b75c2608"
+    )
+    assert result["model_compatibility"] == "passed"
+    assert result["inference_finite"] is True
 
 
 def test_selected_clients_resolve_to_distinct_mapped_buildings():

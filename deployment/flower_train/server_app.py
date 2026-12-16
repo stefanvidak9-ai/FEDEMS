@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 import math
 import os
+import platform
+import subprocess
+import sys
+import importlib.metadata
 import tempfile
 import time
 import uuid
@@ -165,16 +169,43 @@ def aggregate_global_validation_metrics(
         _nonnegative_metric(record["metrics"], "val_squared_error_sum_kwh2")
         for record in records
     ]
+    actual_sums: list[float] = []
+    actual_squared_sums: list[float] = []
+    for record in records:
+        metrics = record["metrics"]
+        if "val_actual_sum_kwh" not in metrics or "val_actual_squared_sum_kwh2" not in metrics:
+            actual_sums = []
+            actual_squared_sums = []
+            break
+        actual_sums.append(_nonnegative_metric(metrics, "val_actual_sum_kwh"))
+        actual_squared_sums.append(
+            _nonnegative_metric(metrics, "val_actual_squared_sum_kwh2")
+        )
     total_count = sum(counts)
     absolute_sum = math.fsum(absolute_sums)
     squared_sum = math.fsum(squared_sums)
+    r2 = None
+    if actual_sums and actual_squared_sums:
+        actual_sum = math.fsum(actual_sums)
+        actual_squared_sum = math.fsum(actual_squared_sums)
+        total_sum_squares = actual_squared_sum - (
+            actual_sum * actual_sum / total_count
+        )
+        r2 = (
+            1.0 - squared_sum / total_sum_squares
+            if total_count >= 2 and total_sum_squares > 0.0
+            else None
+        )
+    result = {
+        "global_val_mae_kwh_day": absolute_sum / total_count,
+        "global_val_rmse_kwh_day": math.sqrt(squared_sum / total_count),
+        "num-validation-examples": total_count,
+        "num-clients": len(records),
+    }
+    if r2 is not None:
+        result["global_val_r2"] = r2
     return MetricRecord(
-        {
-            "global_val_mae_kwh_day": absolute_sum / total_count,
-            "global_val_rmse_kwh_day": math.sqrt(squared_sum / total_count),
-            "num-validation-examples": total_count,
-            "num-clients": len(records),
-        }
+        result
     )
 
 
@@ -190,6 +221,7 @@ class QuorumFedAvg(FedAvg):
         scaler: Scaler,
         artifacts: ExperimentArtifacts,
         round_offset: int = 0,
+        resume_validation_rmse: float = math.inf,
     ) -> None:
         super().__init__(
             fraction_train=1.0,
@@ -208,8 +240,11 @@ class QuorumFedAvg(FedAvg):
         self.artifacts = artifacts
         self.round_offset = round_offset
         self._round_started: dict[int, float] = {}
+        self._round_started_utc: dict[int, str] = {}
         self._pending_round: dict[int, dict[str, Any]] = {}
-        self._last_validation_rmse = math.inf
+        self._last_validation_rmse = resume_validation_rmse
+        self._validation_rounds_without_improvement = 0
+        self._early_stopping_triggered = False
         self._current_model_sha256 = model_state_digest(model.state_dict())
         self._latest_checkpoint_round: int | None = None
 
@@ -227,6 +262,9 @@ class QuorumFedAvg(FedAvg):
                 f"{len(node_ids)} != {len(self.experiment_config.selected_clients)}"
             )
         self._round_started[server_round] = time.perf_counter()
+        self._round_started_utc[server_round] = datetime.now(timezone.utc).isoformat(
+            timespec="milliseconds"
+        ).replace("+00:00", "Z")
         messages = list(super().configure_train(server_round, arrays, config, grid))
         absolute_round = self.round_offset + server_round
         for message in messages:
@@ -343,6 +381,10 @@ class QuorumFedAvg(FedAvg):
         if len(valid_replies) < self.experiment_config.min_successful_clients:
             event = {
                 "round": self.round_offset + server_round,
+                "round_started_utc": self._round_started_utc.get(server_round),
+                "round_completed_utc": datetime.now(timezone.utc).isoformat(
+                    timespec="milliseconds"
+                ).replace("+00:00", "Z"),
                 "status": "failed",
                 "aggregation_status": "quorum-not-met",
                 "num_participating_clients": len(valid_replies),
@@ -374,6 +416,10 @@ class QuorumFedAvg(FedAvg):
         aggregation_seconds = time.perf_counter() - started
         self._pending_round[server_round] = {
             "round": self.round_offset + server_round,
+            "round_started_utc": self._round_started_utc.get(server_round),
+            "round_completed_utc": datetime.now(timezone.utc).isoformat(
+                timespec="milliseconds"
+            ).replace("+00:00", "Z"),
             "aggregation_status": "passed",
             "num_participating_clients": len(valid_replies),
             "successful_clients": sorted(successful_clients),
@@ -443,8 +489,7 @@ class QuorumFedAvg(FedAvg):
                     raise ValueError(f"{client_id} returned inconsistent validation errors")
                 successful_clients.add(client_id)
                 valid_replies.append(reply)
-                self.artifacts.record_client(
-                    self._client_event(
+                client_event = self._client_event(
                         server_round,
                         node_id,
                         "evaluate",
@@ -457,7 +502,9 @@ class QuorumFedAvg(FedAvg):
                         local_val_mae_kwh_day=float(metrics["val_mae_kwh_day"]),
                         local_val_rmse_kwh_day=float(metrics["val_rmse_kwh_day"]),
                     )
-                )
+                if "val_r2" in metrics:
+                    client_event["local_val_r2"] = float(metrics["val_r2"])
+                self.artifacts.record_client(client_event)
             except (KeyError, TypeError, ValueError, OverflowError) as error:
                 failures.append(
                     {
@@ -529,6 +576,10 @@ class QuorumFedAvg(FedAvg):
             "status": status,
             "flower_node_id": node_id,
             "retry_count": 0,
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(
+                timespec="milliseconds"
+            ).replace("+00:00", "Z"),
+            "monotonic_seconds": time.monotonic(),
             **details,
         }
 
@@ -538,12 +589,25 @@ class QuorumFedAvg(FedAvg):
         event: dict[str, Any],
         validation_metrics: MetricRecord | None,
     ) -> None:
+        event["round_completed_utc"] = datetime.now(timezone.utc).isoformat(
+            timespec="milliseconds"
+        ).replace("+00:00", "Z")
+        event.setdefault(
+            "round_started_utc",
+            self._round_started_utc.get(server_round),
+        )
         if validation_metrics is not None:
             values = dict(validation_metrics)
             event["validation_status"] = "passed"
             event["global_validation"] = values
             rmse = float(values["global_val_rmse_kwh_day"])
-            if rmse < self._last_validation_rmse:
+            improvement = self._last_validation_rmse - rmse
+            first_result = not math.isfinite(self._last_validation_rmse)
+            qualifies = first_result or (
+                improvement >= self.experiment_config.early_stopping_min_delta
+            )
+            if rmse < self._last_validation_rmse and qualifies:
+                self._validation_rounds_without_improvement = 0
                 self._last_validation_rmse = rmse
                 self._save_checkpoint(
                     "global_best.pt",
@@ -551,6 +615,24 @@ class QuorumFedAvg(FedAvg):
                     values,
                     event["successful_clients"],
                 )
+            else:
+                self._validation_rounds_without_improvement += 1
+            absolute_round = self.round_offset + server_round
+            early_stopping_triggered = (
+                self.experiment_config.early_stopping_enabled
+                and absolute_round >= self.experiment_config.early_stopping_start_round
+                and self._validation_rounds_without_improvement
+                >= self.experiment_config.early_stopping_patience
+            )
+            self._early_stopping_triggered = early_stopping_triggered
+            event["early_stopping"] = {
+                "enabled": self.experiment_config.early_stopping_enabled,
+                "rounds_without_qualifying_improvement":
+                    self._validation_rounds_without_improvement,
+                "minimum_improvement_kwh_day":
+                    self.experiment_config.early_stopping_min_delta,
+                "triggered": early_stopping_triggered,
+            }
         else:
             event["validation_status"] = "skipped"
             event["global_validation"] = None
@@ -620,16 +702,50 @@ def run_server(
     scaler = load_scaler(_resolve_path(config.processed_directory))
     model = create_global_model(len(scaler.features), config.random_seed)
     round_offset = 0
-    if config.resume_checkpoint:
+    resume_validation_rmse = math.inf
+    if config.initial_checkpoint:
+        initial_path = _resolve_path(config.initial_checkpoint)
+        model, initial_payload = load_global_checkpoint(initial_path, model=model)
+        _validate_resume_compatibility(initial_payload, scaler)
+        if int(initial_payload["communication_round"]) != 0:
+            raise ValueError(
+                "initial_checkpoint must be an untrained round-0 global checkpoint"
+            )
+    elif config.resume_checkpoint:
         resume_path = _resolve_path(config.resume_checkpoint)
         model, checkpoint = load_global_checkpoint(resume_path, model=model)
         _validate_resume_compatibility(checkpoint, scaler)
         round_offset = int(checkpoint["communication_round"])
+        resume_metrics = checkpoint.get("validation_metrics")
+        if isinstance(resume_metrics, dict):
+            resume_validation_rmse = float(
+                resume_metrics.get(
+                    "global_val_rmse_kwh_day",
+                    resume_validation_rmse,
+                )
+            )
+
+    try:
+        flower_version = importlib.metadata.version("flwr")
+    except importlib.metadata.PackageNotFoundError:
+        flower_version = None
+    try:
+        git_commit = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(ROOT),
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        git_commit = "unknown"
 
     artifacts.write_json(
         artifacts.directory / "experiment_metadata.json",
         {
             "experiment_id": config.experiment_id,
+            "deployment_mode": config.deployment_mode,
+            "physical_device_ids": [],
             "model_config": {"num_features": len(scaler.features)},
             "feature_order": list(scaler.features),
             "target": scaler.target,
@@ -638,9 +754,33 @@ def run_server(
             "initial_communication_round": round_offset,
             "initial_model_sha256": model_state_digest(model.state_dict()),
             "resume_mode": (
-                "model-only warm start" if config.resume_checkpoint else "fresh initialization"
+                "model-only warm start"
+                if config.resume_checkpoint
+                else "canonical initial checkpoint"
+                if config.initial_checkpoint
+                else "fresh initialization"
             ),
-            "physical_deployment": False,
+            "environment": {
+                "python": platform.python_version(),
+                "python_executable": sys.executable,
+                "torch": torch.__version__,
+                "numpy": np.__version__,
+                "flower": flower_version,
+                "architecture": platform.machine(),
+                "operating_system": platform.platform(),
+                "git_commit": git_commit,
+            },
+            "planned_rounds": config.num_rounds,
+            "completed_rounds": 0,
+            "early_stopping": {
+                "enabled": config.early_stopping_enabled,
+                "start_round": config.early_stopping_start_round,
+                "patience": config.early_stopping_patience,
+                "minimum_improvement_kwh_day":
+                    config.early_stopping_min_delta,
+                "metric": "pooled_validation_rmse_kwh_day",
+            },
+            "run_status": "running",
         },
     )
     strategy = QuorumFedAvg(
@@ -650,6 +790,7 @@ def run_server(
         scaler=scaler,
         artifacts=artifacts,
         round_offset=round_offset,
+        resume_validation_rmse=resume_validation_rmse,
     )
     train_config = ConfigRecord(
         {
@@ -669,6 +810,8 @@ def run_server(
         evaluate_config=ConfigRecord(
             {"mapping-profile": config.mapping_profile}
         ),
+        should_stop=lambda _server_round, _result:
+            strategy._early_stopping_triggered,
     )
     final_state = result.arrays.to_torch_state_dict()
     load_model_state(model, final_state)
@@ -681,6 +824,15 @@ def run_server(
             validation_metrics,
             list(config.selected_clients),
         )
+    metadata_path = artifacts.directory / "experiment_metadata.json"
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        metadata = {}
+    completed_rounds = len(result.train_metrics_clientapp)
+    metadata["completed_rounds"] = int(completed_rounds)
+    metadata["run_status"] = "completed"
+    artifacts.write_json(metadata_path, metadata)
     return result
 
 

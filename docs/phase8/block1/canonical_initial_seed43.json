@@ -1,0 +1,35 @@
+{
+  "checkpoint_format": "torch-state-dict-v1",
+  "checkpoint_path": "artifacts/block1/canonical_initial_seed43.pt",
+  "checkpoint_raw_sha256": "8855efd1dcda241451ff2c5b3f545e093e3c7fd52723074f030a6737ad4fdeda",
+  "communication_round": 0,
+  "environment": {
+    "architecture": "AMD64",
+    "flower": "1.43.0",
+    "numpy": "2.5.4",
+    "operating_system": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.12",
+    "python_executable": "C:\\Users\\stefa\\Documents\\FEDEMS\\.venv\\Scripts\\python.exe",
+    "torch": "2.15.0+cpu"
+  },
+  "git_commit": "118e1107fa46a5e4289ae119719818d6b4983373",
+  "model": {
+    "architecture": "DailyHeatingCNN (Step 31)",
+    "conv1_channels": 16,
+    "conv2_channels": 32,
+    "feature_names": [
+      "HtSpace_kWh_day",
+      "Tout_mean_C",
+      "SolGlob_kWh_m2_day",
+      "WindSpd_mean_m_s"
+    ],
+    "input_shape_per_sample": [
+      4,
+      7
+    ],
+    "kernel_size": 3,
+    "num_features": 4
+  },
+  "model_state_digest": "860a8093c391a7c8e16f29ffb3a2713695f0b93fca687010856bacc659549365",
+  "seed": 43
+}

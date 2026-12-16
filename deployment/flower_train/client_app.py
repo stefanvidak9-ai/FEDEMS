@@ -115,9 +115,7 @@ def evaluate(msg: Message, context: Context) -> Message:
         scaler,
     )
 
-    return Message(
-        content=RecordDict({
-            "metrics": MetricRecord({
+    evaluation_metrics = {
                 "num-examples": metrics["num_examples"],
                 "val_mae_kwh_day": metrics["val_mae_kwh_day"],
                 "val_rmse_kwh_day": metrics["val_rmse_kwh_day"],
@@ -125,8 +123,18 @@ def evaluate(msg: Message, context: Context) -> Message:
                 "val_squared_error_sum_kwh2": metrics[
                     "val_squared_error_sum_kwh2"
                 ],
+                "val_actual_sum_kwh": metrics["val_actual_sum_kwh"],
+                "val_actual_squared_sum_kwh2": metrics[
+                    "val_actual_squared_sum_kwh2"
+                ],
                 "server-round": int(config.get("server-round", 1)),
-            }),
+            }
+    if metrics["val_r2"] is not None:
+        evaluation_metrics["val_r2"] = float(metrics["val_r2"])
+
+    return Message(
+        content=RecordDict({
+            "metrics": MetricRecord(evaluation_metrics),
             "identity": ConfigRecord({
                 "physical-pi-id": pi_id,
                 "building-id": building_id,

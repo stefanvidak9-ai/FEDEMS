@@ -1,0 +1,415 @@
+# FEDEMS improvement proposal
+
+No source code, training, checkpoints, or Git history were modified. The read-only audit examined the data pipeline, Phase 6–9 implementation, Flower aggregation, archived physical runs, test checkpoints, scripts, and test suite.
+
+## A. Current project quality
+
+### Overall implementation quality: strong
+
+The repository has a coherent end-to-end implementation:
+
+- Real COFACTOR data are cleaned and split chronologically.
+- A deterministic, reusable 1D-CNN is implemented in src/models/cnn.py.
+- Centralized and local-only training are implemented with validation checkpoint selection in src/training/engine.py.
+- Flower ClientApp/ServerApp and strict quorum validation are implemented in deployment/flower_train/.
+- The server validates identities, state shapes, sample counts, stale parameters, and non-finite values.
+- Physical Flower execution is archived for 2/4/8/17 clients.
+- Prediction and metric outputs are independently reproducible in scripts/phase9/build_phase9_package.py.
+- The full suite passes: 87 tests and 51 subtests.
+
+### Scientific implementation quality: good but incomplete
+
+The main scientific work is well documented and the held-out test pipeline exists. However, the project has not yet demonstrated an effective federated model.
+
+Current four-building test results:
+
+| Method | MAE kWh/day | RMSE kWh/day | R² |
+|---|---:|---:|---:|
+| Persistence | 53.583 | 80.126 | 0.9366 |
+| Centralized CNN | 142.569 | 181.910 | 0.6730 |
+| Local-only CNN | 163.782 | 202.620 | 0.5943 |
+| FedAvg CNN | 742.993 | 806.156 | -5.4220 |
+| Weekly seasonal naïve | 228.111 | 289.724 | 0.1705 |
+
+These metrics come from results/phase6/step33/metrics.json, results/phase6/step34/metrics.json, and results/phase9/prediction_metrics.csv.
+
+The implementation is ready for a better experimental campaign. The current FedAvg result is not publication-ready model-quality evidence.
+
+---
+
+## B. Identified weaknesses
+
+### 1. FedAvg is severely undertrained
+
+Affected: Phase 8 and 9
+Evidence: One global communication round and one local epoch are used in configs/federated-training.json.
+
+Phase 6 methods use up to 100 epochs. One-round FedAvg test R² is -5.422 for four buildings.
+
+Assessment: Confirmed training-budget mismatch. This explains the poor FedAvg result but does not prove it is the only cause.
+
+Required correction: No implementation change yet. The next campaign must compare FedAvg over validation checkpoints across multiple rounds.
+
+### 2. The primary comparison is not compute-matched
+
+The centralized model trains for 38 epochs. Local-only building models train for 17–19 epochs. FedAvg trains for one global round and one local epoch.
+
+Affected: src/training/runner.py run_step33 and run_step34.
+
+Assessment: The existing comparison is scientifically descriptive, not a fair algorithmic comparison.
+
+Required correction: Define matched local computation, for example local gradient steps or total client epochs, and report both communication rounds and equivalent training work.
+
+### 3. Initial-weight reproducibility is unresolved
+
+The 4/8/17 physical runs report the same initial digest:
+
+e60b8bb9533f18c347f56309a861259c2d6a43381317057171654bbdd77a95c7
+
+A fresh local seed-42 initialization produces:
+
+2430ca579710f884da73cd59bc7759158cf82176512df3bfb87acb91b75c2608
+
+Affected: deployment/flower_train/model_state.py and docs/phase8/step44/run_manifest.json.
+
+Assessment: The discrepancy is confirmed. Runtime, PyTorch, or initialization drift may be responsible.
+
+Mandatory: Record exact runtime versions and produce or verify one canonical seed-42 checkpoint before comparing new runs.
+
+### 4. The 8/17 mapping configuration drifted
+
+The current configs/raspberry-pi-clients.json marks node-56 through node-68 as candidate-unverified. The Step 44 archive contains a frozen controller mapping that marks them inventory-verified.
+
+Assessment: This is confirmed evidence/configuration drift.
+
+Mandatory: The next campaign must use one hash-pinned, validated mapping file and record whether each Pi was inventoried, provisioned, and data-checked.
+
+### 5. Physical metadata says physical_deployment=false
+
+deployment/flower_train/server_app.py writes a hardcoded false metadata field.
+
+The Step 44 archive explicitly records this as an erratum, but the source should be fixed because it can invalidate future audit evidence.
+
+Mandatory: Replace the hardcoded field with an explicit deployment mode selected from configuration.
+
+### 6. The test-generation script is not portable
+
+scripts/phase9/generate_test_predictions.py assumes checkpoints exist under ~/Desktop/step32_building_6479.
+
+Assessment: The prediction archive is valid for the current machine, but another machine cannot regenerate it reliably.
+
+Mandatory: Change the script to use repository results/phase6/ paths and support a clearly defined external checkpoint directory.
+
+### 7. Test observations have been used as final reporting data but could inform subsequent tuning
+
+The test split is not used during centralized/local training or FedAvg validation. scripts/phase9/generate_test_predictions.py loads final or validation-selected checkpoints and evaluates test partitions only.
+
+No confirmed leakage defect was found.
+However, the test results now exist and are numerically visible. If used later to change architecture or hyperparameters, they would become tuning data.
+
+Mandatory: Freeze test predictions and a test-data checksum after this audit. All future model selection must use validation only.
+
+### 8. Hardware measurements are incomplete
+
+Historical evidence contains round times, local training times, participation, and success/failure. It does not contain actual CPU, RAM, network traffic per client, or process-start overhead.
+
+Affected: docs/phase9/step47_pi_resources.md.
+
+Assessment: The monitor is implemented but not integrated or executed, and network counters are system-wide rather than process-attributed.
+
+Required: Add automatic launch/collection and record CPU, RSS, available RAM, network-counter deltas, monitor overhead, and Flower communication stages.
+
+### 9. 8/17 client comparisons combine scaling factors
+
+The 8-client run uses 8 buildings and 1,624 training windows. The 17-client run uses 17 buildings and 3,451 windows.
+
+Assessment: They cannot isolate the effects of client count or hardware count. This is already documented, but the design should add fixed-data experiments.
+
+### 10. No statistical repetitions exist
+
+All CNN and FedAvg comparisons use seed 42 or an unspecified seed without repeated independent seeds.
+
+Affected: every Phase 6 and 8 experiment.
+
+Assessment: No confidence intervals or seed robustness estimates are possible.
+
+Mandatory: Add at least three seeds to the primary experiment matrix.
+
+### 11. Potentially untested edge conditions exist in local aggregation
+
+deployment/flower_train/local_training.py does not clip gradients and does not use a learning-rate scheduler or weight decay.
+
+This is not a demonstrated defect. It is a proposed optimization candidate.
+
+The minimum/maximum target distribution is heterogeneous: buildings 6489, 6491, 6493, and 6495 have considerably higher average heating demand than the first four. This may explain larger 17-client federated errors but should be tested rather than assumed.
+
+---
+
+## C. Recommended changes
+
+### Ranked required corrections
+
+1. Resolve initialization reproducibility
+   - Files: model_state.py, server_app.py, pyproject.toml
+   - Fix runtime-dependent initialization and retain environment manifests.
+   - Verify same hash after reloading the canonical checkpoint on every environment.
+
+2. Fix and freeze test reproducibility
+   - Files: generate_test_predictions.py, Phase 9 package scripts
+   - Replace Desktop checkpoint paths and lock test checkpoints.
+   - Verify all test predictions are absent from validation/checkpoint-selection code.
+
+3. Repair deployment metadata
+   - File: server_app.py
+   - Replace hardcoded physical_deployment=false.
+   - Verify each run explicitly records local, simulation, or physical.
+
+4. Pin and unify client mappings
+   - Files: raspberry-pi-clients.json, server/config loaders
+   - Use one immutable host-status policy and hash the mapping file.
+   - Archive software, data, and hardware inventories with each run.
+
+5. Add repeated-seed campaign support
+   - Files: training engine, FedAvg config, runner
+   - Persist seed, checkpoint, validation history, test metrics, and hashes.
+   - Reject silent use of a default seed.
+
+6. Fix general pooled metrics for unequal populations
+   - File: src/training/runner.py
+   - The current RMSE aggregation is valid for equal building sample counts but should use raw pooled squared errors for general populations.
+   - Verify against regression_metrics output.
+
+### Ranked high-value improvements
+
+7. Diagnose FedAvg undertraining through multi-round validation curves.
+8. Add validation-based early stopping and patience to federated training.
+9. Match centralized/local/FedAvg local computation.
+10. Tune learning rate and local epochs under validation only.
+11. Add building embeddings or client-specific normalization diagnostics.
+12. Evaluate longer histories: 7, 14, and 30 days.
+13. Add weather-only and target-only ablations.
+14. Add robust seasonal baselines.
+
+### Optional extensions
+
+15. Test dropout, batch normalization, convolution widths, residual temporal CNN structures, and transformers.
+16. Compare FedAvg, FedProx, and server momentum.
+17. Test client weighting by sample count versus equal-client weighting.
+18. Implement personal or cluster-specific federated models.
+19. Add probabilistic prediction intervals.
+
+---
+
+## D. Step-by-step implementation roadmap
+
+### Priority 1 — Required corrections
+
+#### 1. Freeze the experimental contract
+- Lock the 307 common target dates.
+- Lock the existing training/validation/test splits.
+- Hash scaler, NPZ files, mapping file, model code, dependencies, and scripts.
+- Deliverable: one immutable experiment manifest template.
+
+#### 2. Resolve initialization reproducibility
+- Produce canonical seed-42 initialization under an exact PyTorch/Python manifest.
+- Reproduce its digest in local and Pi environments.
+- Rebuild or annotate physical runs that cannot reproduce their initial state.
+- Tests: same state names, shapes, dtypes, values, and digest.
+
+#### 3. Make test outputs a sealed final-only artifact
+- Add test-checkpoint and test-prediction immutability checks.
+- Remove assumptions about Desktop paths.
+- Tests: test path alignment, no test-row access in training code, non-overwrite behavior.
+
+#### 4. Correct metadata and mapping drift
+- Update deployment mode and mapping status handling.
+- Require an inventory snapshot for every physical run.
+- Tests: local/simulation/physical mode validation and mapping hash validation.
+
+#### 5. Strengthen pooled metric tests
+- Preserve raw error sums or raw squared errors.
+- Use the same metric implementation for local, centralized, baseline, and FedAvg results.
+- Tests: unequal-building and missing-observation cases.
+
+### Priority 2 — High-value improvements
+
+6. Implement validation-curve logging for centralized, local-only, and FedAvg runs.
+7. Tune lr, batch-size, local-epochs, rounds, patience, and weight decay.
+8. Test fixed-sample and fixed-hardware scaling separately.
+9. Add building heterogeneity reporting.
+10. Investigate whether persistent inputs or weather inputs explain test-period errors.
+11. Add 17-building FedAvg convergence runs only after primary four-building baseline.
+
+### Priority 3 — Optional research extensions
+
+12. Architecture ablations.
+13. Alternative aggregation algorithms.
+14. History-length ablations.
+15. Personalization and clustering.
+16. Hardware-efficiency and communication-compression studies.
+
+---
+
+## E. New experiment plan
+
+### Experiment C0 — Reproducibility baseline
+
+Research hypothesis: canonical initialization and seed control can reproduce prior runs exactly.
+Baseline: persistence and existing centralized CNN.
+Variable: environment/checkpoint initialization only.
+Values: seed 42.
+Buildings: 6479–6482.
+Clients: 1 centralized and 4 local/FedAvg.
+Rounds: none.
+Seeds: 42.
+Metrics: checkpoint digest, validation MAE/RMSE, test MAE/RMSE.
+Stopping: initial state must reproduce across environments.
+
+### Experiment C1 — Centralized repeated-seed baseline
+
+Research hypothesis: centralized CNN performance can be estimated robustly.
+Baseline: persistence and weekly seasonal naïve.
+Variable: random seed.
+Values: 42, 123, 7.
+Buildings: 6479–6482.
+Rounds: 100-epoch maximum.
+Selection: validation RMSE.
+Success: validation improvement over persistence; confidence intervals reported.
+
+### Experiment C2 — Local-only repeated-seed baseline
+
+Research hypothesis: independent local training has a stable relationship to centralized training.
+Baseline: centralized C1.
+Variable: per-building independent training.
+Buildings: 6479–6482.
+Seeds: 42, 123, 7.
+Selection: client-specific validation RMSE.
+Stopping: patience 15 or epoch 100.
+
+### Experiment F1 — FedAvg round convergence
+
+Research hypothesis: additional communication rounds improve pooled validation accuracy.
+Baseline: fresh seed-42 FedAvg at one round.
+Variable: global rounds.
+Values: 1, 5, 10, 25, 50.
+Local epochs: 1.
+Learning rate: 0.001.
+Buildings: 6479–6482.
+Clients: 4.
+Seeds: 42, 123, 7.
+Selection: lowest validation RMSE.
+Success: monotonic or generally improving validation curve and stable best checkpoint.
+Stopping: no validation improvement for 10 rounds or 50 rounds reached.
+
+### Experiment F2 — Local-epoch and learning-rate grid
+
+Research hypothesis: the current local optimization is too low or too high for the one-round and multi-round regime.
+Baseline: F1 best round configuration.
+Variables: local epochs and learning rate.
+Values:
+- Local epochs: 1, 5, 10
+- Learning rate: 0.0005, 0.001, 0.002
+- Rounds: 10 and 25
+- Batch size: 32
+Buildings: 6479–6482.
+Seeds: 42, 123, 7.
+Selection: pooled validation RMSE.
+
+### Experiment H1 — Fixed-data hardware scaling
+
+Research hypothesis: client count affects communication/runtime, but not model population.
+Baseline: four-building 4-client FedAvg.
+Variable: number of physical Pis.
+Values: 4 and 8 or 4 and 17, but all runs use buildings 6479–6482.
+Number of clients: 4, 8, 17 using fixed building assignments and the same building data.
+
+Metric: round time, CPU, RAM, network counters, and validation MAE/RMSE.
+No client-count accuracy claim unless the data population is identical.
+
+### Experiment H2 — Fixed-hardware client/data scaling
+
+Research hypothesis: added heterogeneous buildings explain test degradation.
+Baseline: 17-building run.
+Variable: nested building populations.
+Values: 6479–6482, 6479–6486, 6479–6495.
+Fix: use the same 17 hardware targets or state that physical resources are unavailable.
+Metrics: pooled and per-building MAE/RMSE.
+
+### Experiment A1 — History-length ablation
+
+Values: 7, 14, 30 days.
+Metric: validation MAE/RMSE.
+No test tuning.
+
+### Experiment A2 — Feature ablation
+
+Values:
+- Heating only
+- Heating + weather
+- Weather only
+- All four features
+Buildings: 6479–6482 first.
+Metric: validation and final test only.
+
+### Required artifacts for every run
+
+- Environment and dependency versions
+- Mapping and dataset SHA-256 manifest
+- Initial/final model digests
+- Full validation history
+- Checkpoints
+- Per-client training/evaluation logs
+- Round and aggregation timings
+- CPU, RAM, network, and monitor overhead logs
+- Test-prediction file sealed after model selection
+- Seed and hyperparameter configuration
+
+---
+
+## F. Expected improvements
+
+### Plausible
+
+- Multi-round FedAvg will likely improve the clearly undertrained validation model.
+- Lower or higher learning rates may reduce or improve local drift.
+- Repeated seeds will separate real performance from seed variance.
+- Historical window ablations may improve seasonal behavior.
+- Centralized and local-only baselines are likely to remain strong benchmark references.
+- Fixed-data scaling experiments will produce defensible hardware claims.
+
+### Not yet expected or promised
+
+- Persistence may remain stronger than every CNN for this test period.
+- Additional client count may improve or worsen accuracy; the current evidence cannot establish direction.
+- Architecture changes are unlikely to matter until training and data assumptions are controlled.
+- Hardware optimization will not be meaningful until CPU/RAM/network measurements exist.
+
+### Measurement of success
+
+A promising new campaign should demonstrate:
+
+- A FedAvg validation curve that improves beyond its current one-round checkpoint.
+- Centralized/local/FedAvg results from matched local training work.
+- Repeated-seed mean and dispersion.
+- Clear separation of model scaling from hardware scaling.
+- One held-out test evaluation performed only after model selection is complete.
+
+---
+
+## G. First recommended action
+
+The single most valuable first task is:
+
+Resolve the seed-42 initialization and frozen test-prediction reproducibility issue.
+
+It should be executed as a read-only/correctness stage, not as a retraining campaign:
+
+1. Record Python, PyTorch, NumPy, OS, and architecture versions.
+2. Correct scripts/phase9/generate_test_predictions.py to use repository checkpoints.
+3. Generate and compare canonical seed-42 initialization digests on Windows and both Raspberry Pi architectures.
+4. Restore or recreate the existing 4/8/17 initial checkpoint if it cannot be reproduced.
+5. Hash the test NPZ files and archived prediction files.
+6. Add tests proving centralized, local, FedAvg, and baselines use the same test keys.
+7. Document which existing runs cannot be retroactively proven reproducible.
+
+This is the cheapest task that improves scientific validity before architecture or hyperparameter decisions. No retraining or implementation change should begin until this action is approved and the test-data freeze is established.

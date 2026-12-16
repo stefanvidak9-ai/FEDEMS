@@ -233,7 +233,26 @@ def _aggregate_metrics(per_building: dict[int, dict[str, Any]], split_name: str)
     mae = sum(float(item["mae_kwh"]) * item["n"] for item in metrics_by_building) / total
     squared_error = sum(float(item["rmse_kwh"]) ** 2 * item["n"] for item in metrics_by_building)
     rmse = math.sqrt(squared_error / total)
-    return {"n": total, "mae_kwh": mae, "rmse_kwh": rmse}
+    actual_sum = sum(float(item["actual_sum_kwh"]) for item in metrics_by_building)
+    actual_squared_sum = sum(
+        float(item["actual_squared_sum_kwh2"]) for item in metrics_by_building
+    )
+    total_sum_squares = actual_squared_sum - actual_sum * actual_sum / total
+    r2 = (
+        1.0 - squared_error / total_sum_squares
+        if total >= 2 and total_sum_squares > 0.0
+        else None
+    )
+    return {
+        "n": total,
+        "mae_kwh": mae,
+        "rmse_kwh": rmse,
+        "r2": r2,
+        "absolute_error_sum_kwh": sum(
+            float(item["absolute_error_sum_kwh"]) for item in metrics_by_building
+        ),
+        "squared_error_sum_kwh2": squared_error,
+    }
 
 
 def _save_experiment(

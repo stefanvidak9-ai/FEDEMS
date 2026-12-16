@@ -1,0 +1,20 @@
+{
+  "checkpoint_path": "/home/student/block1-canonical-verification/canonical_initial_seed42.pt",
+  "checkpoint_raw_sha256": "3c5859bc090b8f34a4c084b80e783d53e303bad46450e3de65d87603281ab3e1",
+  "environment": {
+    "architecture": "aarch64",
+    "flower": null,
+    "numpy": "2.4.6",
+    "operating_system": "Linux-6.6.51+rpt-rpi-2712-aarch64-with-glibc2.36",
+    "python": "3.11.2",
+    "torch": "2.15.0+cu132"
+  },
+  "inference_finite": true,
+  "inference_shape": [
+    2,
+    1
+  ],
+  "model_compatibility": "passed",
+  "model_state_digest": "2430ca579710f884da73cd59bc7759158cf82176512df3bfb87acb91b75c2608",
+  "seed": 42
+}

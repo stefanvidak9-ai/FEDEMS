@@ -58,6 +58,15 @@ def evaluate_local_cnn(
         "num_examples": len(y),
         "val_mae_kwh_day": mae,
         "val_rmse_kwh_day": rmse,
+        "val_r2": (
+            float(1.0 - np.square(errors).sum() /
+                  (np.square(actual_kwh - actual_kwh.mean()).sum()))
+            if len(actual_kwh) >= 2
+            and np.square(actual_kwh - actual_kwh.mean()).sum() > 0.0
+            else None
+        ),
         "val_abs_error_sum_kwh": absolute_error_sum,
         "val_squared_error_sum_kwh2": squared_error_sum,
+        "val_actual_sum_kwh": float(actual_kwh.sum()),
+        "val_actual_squared_sum_kwh2": float(np.square(actual_kwh).sum()),
     }
