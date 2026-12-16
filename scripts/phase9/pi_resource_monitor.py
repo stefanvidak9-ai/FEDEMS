@@ -161,6 +161,7 @@ def sample_process(
     duration_seconds: float,
     output: str | Path,
     proc_root: str | Path = "/proc",
+    stop_file: str | Path | None = None,
 ) -> None:
     """Write timestamped resource samples; existing output files are preserved."""
     if pid < 1:
@@ -172,6 +173,7 @@ def sample_process(
 
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    stop_path = Path(stop_file) if stop_file is not None else None
     start = time.monotonic()
     monitor_cpu_start = time.process_time()
     previous = read_snapshot(pid, proc_root)
@@ -198,10 +200,14 @@ def sample_process(
         file.flush()
 
         while True:
+            if stop_path is not None and stop_path.exists():
+                break
             remaining = duration_seconds - (time.monotonic() - start)
             if remaining <= 0:
                 break
             time.sleep(min(interval_seconds, remaining))
+            if stop_path is not None and stop_path.exists():
+                break
             now = time.monotonic()
             current = read_snapshot(pid, proc_root)
             process_cpu, host_cpu = calculate_cpu_percentages(
@@ -286,6 +292,7 @@ def _arguments() -> argparse.Namespace:
     parser.add_argument("--interval-seconds", type=float, default=1.0)
     parser.add_argument("--duration-seconds", type=float, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--stop-file", type=Path)
     return parser.parse_args()
 
 
@@ -302,6 +309,7 @@ def main() -> None:
         interval_seconds=args.interval_seconds,
         duration_seconds=args.duration_seconds,
         output=args.output,
+        stop_file=args.stop_file,
     )
 
 
