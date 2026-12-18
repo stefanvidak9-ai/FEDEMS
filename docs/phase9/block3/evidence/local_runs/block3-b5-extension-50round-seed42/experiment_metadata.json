@@ -1,0 +1,39 @@
+{
+  "completed_rounds": 26,
+  "deployment_mode": "local",
+  "early_stopping": {
+    "enabled": true,
+    "metric": "pooled_validation_rmse_kwh_day",
+    "minimum_improvement_kwh_day": 0.0,
+    "patience": 15,
+    "start_round": 20
+  },
+  "environment": {
+    "architecture": "AMD64",
+    "flower": "1.43.0",
+    "git_commit": "aa51685c76c9fa3c784c36c5a8ffca764bd86b4f",
+    "numpy": "2.5.4",
+    "operating_system": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.12",
+    "torch": "2.15.0+cpu"
+  },
+  "experiment_id": "block3-b5-extension-50round-seed42",
+  "feature_order": [
+    "HtSpace_kWh_day",
+    "Tout_mean_C",
+    "SolGlob_kWh_m2_day",
+    "WindSpd_mean_m_s"
+  ],
+  "initial_communication_round": 0,
+  "initial_model_sha256": "2430ca579710f884da73cd59bc7759158cf82176512df3bfb87acb91b75c2608",
+  "model_config": {
+    "num_features": 4
+  },
+  "physical_device_ids": [],
+  "planned_rounds": 50,
+  "preprocessing_reference": "Dataset/processed",
+  "resume_mode": "canonical initial checkpoint",
+  "run_status": "completed",
+  "target": "HtSpace_kWh_day",
+  "window_days": 7
+}

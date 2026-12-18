@@ -1,0 +1,10 @@
+{
+  "mean_mae_kwh_day": 155.17716988221272,
+  "mean_r2": 0.6259932656575437,
+  "mean_rmse_kwh_day": 193.8687416729098,
+  "method": "fedavg_cnn",
+  "n_test": 180,
+  "num_buildings": 4,
+  "std_mae_kwh_day": 18.146614153076857,
+  "std_rmse_kwh_day": 16.217857620877975
+}

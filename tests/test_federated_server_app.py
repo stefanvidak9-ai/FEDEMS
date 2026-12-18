@@ -29,6 +29,7 @@ from deployment.flower_train.server_app import (
     aggregate_global_validation_metrics,
     aggregate_train_metrics,
     load_global_checkpoint,
+    _load_app_config,
     resolve_assignments,
     run_server,
 )
@@ -462,6 +463,32 @@ def test_federated_config_is_reproducible_and_rejects_wrong_client_count():
     raw["num_clients"] = 1
     with pytest.raises(ValueError, match="num_clients"):
         FederatedConfig.from_mapping(raw)
+
+
+def test_flower_run_can_select_physical_seed_config():
+    config, overrides = _load_app_config({
+        "federated-config": "configs/block3-b7-physical-seed42.json",
+    })
+
+    assert config.experiment_id == "block3-b7-physical-seed42"
+    assert config.random_seed == 42
+    assert config.deployment_mode == "physical"
+    assert overrides == {}
+
+
+def test_physical_run_metadata_records_selected_devices(tmp_path):
+    config = _config(tmp_path, deployment_mode="physical")
+    artifacts = ExperimentArtifacts(config)
+    run_server(
+        InProcessGrid(config.selected_clients, config.mapping_profile),
+        config,
+        artifacts=artifacts,
+    )
+
+    metadata = json.loads(
+        (artifacts.directory / "experiment_metadata.json").read_text()
+    )
+    assert metadata["physical_device_ids"] == list(config.selected_clients)
 
 
 def test_block1_four_client_configs_are_valid(tmp_path):

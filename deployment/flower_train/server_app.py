@@ -747,7 +747,11 @@ def run_server(
         {
             "experiment_id": config.experiment_id,
             "deployment_mode": config.deployment_mode,
-            "physical_device_ids": [],
+            "physical_device_ids": (
+                list(config.selected_clients)
+                if config.deployment_mode == "physical"
+                else []
+            ),
             "model_config": {"num_features": len(scaler.features)},
             "feature_order": list(scaler.features),
             "target": scaler.target,
@@ -985,18 +989,28 @@ def _validate_digest(value: Any, key: str) -> str:
 @app.main()
 def main(grid: Grid, context: Context) -> None:
     """Flower ServerApp entry point used by `flwr run`."""
-    config_path = Path(
-        os.environ.get("FEDEMS_FEDERATED_CONFIG", str(DEFAULT_CONFIG))
-    )
-    config = load_federated_config(config_path)
-    if context.run_config:
-        overrides = dict(context.run_config)
-        if "num-rounds" in overrides:
-            overrides["num_rounds"] = overrides.pop("num-rounds")
-        if "local-epochs" in overrides:
-            overrides["local_epochs"] = overrides.pop("local-epochs")
-        if overrides:
-            values = config.as_dict()
-            values.update(overrides)
-            config = FederatedConfig.from_mapping(values)
+    config, overrides = _load_app_config(context.run_config)
+    if "num-rounds" in overrides:
+        overrides["num_rounds"] = overrides.pop("num-rounds")
+    if "local-epochs" in overrides:
+        overrides["local_epochs"] = overrides.pop("local-epochs")
+    if overrides:
+        values = config.as_dict()
+        values.update(overrides)
+        config = FederatedConfig.from_mapping(values)
     run_server(grid, config)
+
+
+def _load_app_config(
+    run_config: dict[str, Any],
+) -> tuple[FederatedConfig, dict[str, Any]]:
+    overrides = dict(run_config)
+    configured_path = overrides.pop("federated-config", None)
+    config_path = Path(
+        configured_path
+        or os.environ.get("FEDEMS_FEDERATED_CONFIG", str(DEFAULT_CONFIG))
+    )
+    if not config_path.is_absolute():
+        config_path = ROOT / config_path
+    config = load_federated_config(config_path)
+    return config, overrides

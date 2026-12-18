@@ -1,0 +1,122 @@
+[
+  {
+    "checkpoint": "docs/phase9/block3/evidence/local_runs/block3-b5-extension-50round-seed42/checkpoints/global_best.pt",
+    "communication_round": 11,
+    "mae_kwh_day": 172.56397063634648,
+    "n_test": 180,
+    "per_building": [
+      {
+        "building_id": 6479,
+        "mae_kwh_day": 178.84383505410466,
+        "n_test": 45,
+        "r2": 0.5905756984484765,
+        "rmse_kwh_day": 216.1690926022839
+      },
+      {
+        "building_id": 6480,
+        "mae_kwh_day": 170.26042446901064,
+        "n_test": 45,
+        "r2": 0.4918482285466591,
+        "rmse_kwh_day": 205.6722182316587
+      },
+      {
+        "building_id": 6481,
+        "mae_kwh_day": 171.19261045892068,
+        "n_test": 45,
+        "r2": 0.6160045792651927,
+        "rmse_kwh_day": 209.09670458585995
+      },
+      {
+        "building_id": 6482,
+        "mae_kwh_day": 169.9590125633499,
+        "n_test": 45,
+        "r2": 0.5128604240500803,
+        "rmse_kwh_day": 209.30020936572933
+      }
+    ],
+    "r2": 0.5638227390360101,
+    "rmse_kwh_day": 210.09411430239444,
+    "run_name": "block3-b5-extension-50round-seed42",
+    "seed": 42
+  },
+  {
+    "checkpoint": "docs/phase9/block3/evidence/local_runs/block3-b7-seed43/checkpoints/global_best.pt",
+    "communication_round": 12,
+    "mae_kwh_day": 162.83075018914417,
+    "n_test": 180,
+    "per_building": [
+      {
+        "building_id": 6479,
+        "mae_kwh_day": 171.20081002720917,
+        "n_test": 45,
+        "r2": 0.6198602408270305,
+        "rmse_kwh_day": 208.29480512073889
+      },
+      {
+        "building_id": 6480,
+        "mae_kwh_day": 160.44020743453777,
+        "n_test": 45,
+        "r2": 0.5354750186573953,
+        "rmse_kwh_day": 196.64524410958495
+      },
+      {
+        "building_id": 6481,
+        "mae_kwh_day": 160.7034234373012,
+        "n_test": 45,
+        "r2": 0.6663674174795693,
+        "rmse_kwh_day": 194.90294178488685
+      },
+      {
+        "building_id": 6482,
+        "mae_kwh_day": 158.97855985752844,
+        "n_test": 45,
+        "r2": 0.5593235607742587,
+        "rmse_kwh_day": 199.0686501949559
+      }
+    ],
+    "r2": 0.6055401259938986,
+    "rmse_kwh_day": 199.79462084729002,
+    "run_name": "block3-b7-seed43",
+    "seed": 43
+  },
+  {
+    "checkpoint": "docs/phase9/block3/evidence/local_runs/block3-b7-seed44/checkpoints/global_best.pt",
+    "communication_round": 12,
+    "mae_kwh_day": 130.13678882114752,
+    "n_test": 180,
+    "per_building": [
+      {
+        "building_id": 6479,
+        "mae_kwh_day": 149.6895470386515,
+        "n_test": 45,
+        "r2": 0.6664170111038608,
+        "rmse_kwh_day": 195.12312326608884
+      },
+      {
+        "building_id": 6480,
+        "mae_kwh_day": 126.33090045439243,
+        "n_test": 45,
+        "r2": 0.6740112221641277,
+        "rmse_kwh_day": 164.7328586808694
+      },
+      {
+        "building_id": 6481,
+        "mae_kwh_day": 119.51063577182629,
+        "n_test": 45,
+        "r2": 0.774080666209664,
+        "rmse_kwh_day": 160.3839351287708
+      },
+      {
+        "building_id": 6482,
+        "mae_kwh_day": 125.01607201971976,
+        "n_test": 45,
+        "r2": 0.6995908730723825,
+        "rmse_kwh_day": 164.36128101845586
+      }
+    ],
+    "r2": 0.7086169319427225,
+    "rmse_kwh_day": 171.71748986904493,
+    "run_name": "block3-b7-seed44",
+    "seed": 44
+  }
+]

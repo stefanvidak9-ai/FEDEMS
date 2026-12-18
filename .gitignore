@@ -46,3 +46,13 @@ tensorboard/
 *.pth
 *.ckpt
 *.onnx
+
+# Canonical Block 1 initial states required by the Block 3 physical configs.
+!artifacts/
+!artifacts/block1/
+!artifacts/block1/canonical_initial_seed42.pt
+!artifacts/block1/canonical_initial_seed43.pt
+!artifacts/block1/canonical_initial_seed44.pt
+!docs/phase9/block3/evidence/local_runs/
+!docs/phase9/block3/evidence/local_runs/**/checkpoints/
+!docs/phase9/block3/evidence/local_runs/**/checkpoints/*.pt

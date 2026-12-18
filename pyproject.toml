@@ -13,6 +13,9 @@ dependencies = [
 [tool.flwr.app]
 publisher = "fedems"
 fab-include = [
+    "configs/block3-b7-physical-seed42.json",
+    "configs/block3-b7-physical-seed43.json",
+    "configs/block3-b7-physical-seed44.json",
     "configs/federated-training.json",
     "configs/raspberry-pi-clients.json",
     "Dataset/processed/global_scaler.json",
@@ -25,6 +28,7 @@ fab-include = [
     "deployment/flower_train/local_training.py",
     "deployment/flower_train/model_state.py",
     "deployment/flower_train/server_app.py",
+    "scripts/phase9/pi_resource_monitor.py",
     "src/__init__.py",
     "src/data/__init__.py",
     "src/data/feature_engineering.py",
@@ -40,3 +44,6 @@ fab-include = [
 [tool.flwr.app.components]
 serverapp = "deployment.flower_train.server_app:app"
 clientapp = "deployment.flower_train.client_app:app"
+
+[tool.flwr.app.config]
+federated-config = "configs/federated-training.json"

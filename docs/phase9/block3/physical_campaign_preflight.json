@@ -1,0 +1,15 @@
+{
+  "status": "local_artifacts_passed",
+  "checked_configs": [
+    "configs/block3-b7-physical-seed42.json",
+    "configs/block3-b7-physical-seed43.json",
+    "configs/block3-b7-physical-seed44.json"
+  ],
+  "checked_checkpoints": [
+    "artifacts/block1/canonical_initial_seed42.pt",
+    "artifacts/block1/canonical_initial_seed43.pt",
+    "artifacts/block1/canonical_initial_seed44.pt"
+  ],
+  "errors": [],
+  "note": "This check does not test SSH authentication, network reachability, TLS, or Pi readiness."
+}
