@@ -147,7 +147,7 @@ See [Phase 10 readiness](phase10-readiness.md).
 
 Phase 10 implementation is not part of this handover.
 
-## Final verification outcome
+## Initial verification outcome before artifact recovery
 
 The new physical evidence checksums were verified and the five
 Block 4 analysis tables were regenerated with identical contents.
@@ -170,3 +170,24 @@ found in their results/phase6 directories.
 No test assertions were disabled and no historical artifacts were
 fabricated or regenerated. Full legacy package verification remains
 dependent on recovery of the original Phase 6 artifacts.
+
+## Follow-up verification — 2026-12-21
+
+The original Phase 6 training artifacts were recovered from a
+separate local backup directory.
+
+All nine required files (three metrics files and six model
+checkpoints) were copied and verified against the original backup.
+
+After restoring these artifacts to the expected results/phase6
+directory, the previously affected Phase 9 unit tests passed.
+
+The earlier missing-artifact test failures are therefore resolved
+on the verified workstation.
+
+No models were retrained, no test assertions were disabled, and
+no historical metrics were regenerated.
+
+The recovered Phase 6 artifacts remain outside Git tracking.
+Other workstations require access to the original artifacts
+through the team's approved storage procedure.
