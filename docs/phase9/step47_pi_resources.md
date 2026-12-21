@@ -1,5 +1,35 @@
 # Step 47 — Raspberry Pi resource measurement procedure
 
+## Current status — 2026-12-21
+
+Physical monitoring has been implemented and verified during the
+completed four-client, three-seed FedAvg campaign.
+
+Automatic training-stage and evaluation-stage monitoring is
+integrated through deployment/flower_train/hardware_monitor.py.
+
+The physical campaign collected all 640 expected monitoring CSV
+files, covering 320 training and 320 evaluation stages.
+
+Training-stage files provide CPU, RAM and multiple network samples.
+Evaluation-stage files contain one RAM sample per stage; CPU and
+network delta measurements are unavailable for those stages.
+
+The network fields store cumulative system-wide counters. Traffic
+during an observed window is calculated from their differences and
+must not be treated as Flower-only communication volume.
+
+See [Block 4 hardware evaluation](block4/BLOCK4_HARDWARE_EVALUATION.md)
+for the current results and measurement limitations.
+
+## Historical manual monitoring procedure
+
+The original procedure below is preserved as a reference. It predates
+automatic integration and physical execution. It does not authorize
+or require an additional physical experiment.
+
+---
+
 ## Existing evidence and missing measurements
 
 The archived Step 44 physical runs include per-client training-loop duration,

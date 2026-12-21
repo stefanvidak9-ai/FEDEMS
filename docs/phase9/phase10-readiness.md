@@ -1,5 +1,47 @@
 # Phase 10 research handover readiness
 
+## Current status — 2026-12-21
+
+The four-block Phase 9 research package is available for handover.
+
+New evidence includes:
+
+- Three-seed local and physical FedAvg convergence results.
+- Three physical validation-selected model checkpoints.
+- Frozen test prediction accuracy for all three seeds.
+- Four-client CPU, RAM, training and round timing measurements.
+- Nominal model tensor payload estimates.
+- Historical 2/4/8/17-client scalability analysis.
+- Reproducible accuracy and hardware figures.
+
+See [PHASE9_FINAL_HANDOVER.md](PHASE9_FINAL_HANDOVER.md) for the
+consolidated deliverable index and conclusions.
+
+### Remaining limitations and external requirements
+
+- Formal Phase 10 Steps 49 and 50 remain undefined in the repository.
+  Obtain the approved supervisor specification before starting them.
+- Historical initialization digest discrepancies remain documented.
+- Historical baseline training budgets and scalability populations
+  are not fully controlled.
+- Complete end-to-end network communication costs remain unmeasured.
+- Historical two-client comparable timing and checkpoint evidence
+  are unavailable.
+- The latest-checkpoint early-stopping metadata limitation remains
+  documented in the Block 3 handover.
+
+No additional experiment is planned within the agreed four-block
+scope. Further work depends on formal project acceptance criteria.
+
+## Historical readiness assessment
+
+The following original assessment predates Blocks 1-4. Its references
+to one-seed training and unexecuted physical monitoring have been
+superseded for the new campaign. Historical limitations remain valid
+for the original archived experiments.
+
+---
+
 ## Formal requirements status
 
 No Phase 10 definition or Steps 49/50 acceptance criteria were found in the

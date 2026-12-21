@@ -1,5 +1,71 @@
 # FEDEMS Phase 9 — Experimental Evaluation
 
+## Current status — 2026-12-21
+
+The agreed four-block Phase 9 experimental workflow has been completed
+within the documented experimental scope.
+
+| Work block | Outcome |
+|---|---|
+| Block 1 | Reproducible FedAvg preparation |
+| Block 2 | Physical hardware monitoring integration |
+| Block 3 | Three-seed local and physical FedAvg experiments |
+| Block 4 | Hardware evaluation, scalability analysis and consolidation |
+
+### Updated four-building prediction results
+
+| Method | MAE (kWh/day) | RMSE (kWh/day) | R2 |
+|---|---:|---:|---:|
+| Persistence | 53.583 | 80.126 | 0.9366 |
+| Centralized CNN | 142.569 | 181.910 | 0.6730 |
+| Local-only CNN | 163.782 | 202.620 | 0.5943 |
+| Local FedAvg | 155.177 | 193.869 | 0.6260 |
+| Physical FedAvg | 155.177 | 193.869 | 0.6260 |
+
+The new FedAvg results are three-seed means evaluated using the
+same frozen four-building test dataset. Historical baselines have
+unequal training budgets.
+
+### Updated physical evidence
+
+Four Raspberry Pis completed 80 communication rounds across seeds
+42, 43 and 44, with automatic collection of 640 monitoring CSV files.
+
+Mean client process CPU utilization was approximately 99.82% of one
+core. Mean process RSS was 726.845 MiB and the maximum sampled
+training-stage RSS was 805.938 MiB.
+
+Mean complete communication-round duration was 17.014 seconds.
+
+Historical deployments with 2, 4, 8 and 17 clients were successful,
+subject to the documented evidence and comparability limitations.
+
+### Current deliverables
+
+- [Final Phase 9 handover](PHASE9_FINAL_HANDOVER.md)
+- [Block 3 physical campaign](block3/BLOCK3_PERSON_A_PHYSICAL_HANDOVER.md)
+- [Prediction accuracy tables and figures](block3/physical_campaign_20261221/)
+- [Block 4 hardware evaluation](block4/BLOCK4_HARDWARE_EVALUATION.md)
+- [Hardware metrics](block4/hardware_metrics.csv)
+- [Scalability metrics](block4/scalability_metrics.csv)
+- [Hardware and scalability figures](block4/figures/)
+
+The historical Step 44 initialization mismatch remains unresolved.
+The new campaign demonstrates numerical reproducibility, not
+bitwise-identical model parameters.
+
+The four-block scope is complete with these disclosed limitations.
+Formal Phase 9 acceptance remains subject to the project requirements
+and supervisor assessment.
+
+## Historical evaluation snapshot
+
+The following original December 8 assessment is preserved for
+historical reference. Its one-round results and unverified monitoring
+status describe the earlier experiments, not the current campaign.
+
+---
+
 ## Status at 2026-12-08
 
 | Step | Status | Evidence and remaining limit |
