@@ -28,6 +28,7 @@ fab-include = [
     "deployment/flower_train/local_training.py",
     "deployment/flower_train/model_state.py",
     "deployment/flower_train/server_app.py",
+    "deployment/flower_train/hardware_monitor.py",
     "scripts/phase9/pi_resource_monitor.py",
     "src/__init__.py",
     "src/data/__init__.py",

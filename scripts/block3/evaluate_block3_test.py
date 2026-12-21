@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import math
@@ -59,29 +60,60 @@ def per_building_metrics(rows: list[dict[str, object]]) -> list[dict[str, object
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--physical-campaign", type=Path)
+    args = parser.parse_args()
+
     scaler, buildings = load_buildings(
         ROOT / "Dataset" / "processed",
         ROOT / "docs" / "data_reports" / "step21_temporal_split.csv",
         list(BUILDINGS),
     )
-    output_dir = ROOT / "docs" / "phase9" / "block3"
-    output_dir.mkdir(parents=True, exist_ok=True)
-    prediction_dir = ROOT / "results" / "phase9" / "block3" / "predictions"
+    if args.physical_campaign is None:
+        runs = RUNS
+        run_root = ROOT / "results" / "phase8" / "block1"
+        evidence_root = (
+            Path("docs") / "phase9" / "block3"
+            / "evidence" / "local_runs"
+        )
+        output_dir = ROOT / "docs" / "phase9" / "block3"
+        prediction_dir = ROOT / "results" / "phase9" / "block3" / "predictions"
+    else:
+        campaign = args.physical_campaign.resolve()
+        runs = tuple(
+            (seed, f"block3-b7-physical-seed{seed}")
+            for seed, _ in RUNS
+        )
+        run_root = campaign / "app" / "results" / "phase9" / "block3"
+        evidence_root = (
+            run_root.relative_to(ROOT)
+            if run_root.is_relative_to(ROOT)
+            else run_root
+        )
+        output_dir = campaign / "test_evaluation"
+        prediction_dir = output_dir / "predictions"
+
+        for seed, run_name in runs:
+            checkpoint = run_root / run_name / "checkpoints" / "global_best.pt"
+            if not checkpoint.is_file():
+                raise FileNotFoundError(checkpoint)
+
+        if output_dir.exists():
+            raise FileExistsError(
+                f"Physical evaluation output already exists: {output_dir}"
+            )
+
+    output_dir.mkdir(parents=True, exist_ok=args.physical_campaign is None)
     prediction_dir.mkdir(parents=True, exist_ok=True)
 
     seed_results = []
-    for seed, run_name in RUNS:
-        run_dir = ROOT / "results" / "phase8" / "block1" / run_name
-        checkpoint_path = run_dir / "checkpoints" / "global_best.pt"
+
+    for seed, run_name in runs:
+        checkpoint_path = (
+            run_root / run_name / "checkpoints" / "global_best.pt"
+        )
         evidence_checkpoint = (
-            Path("docs")
-            / "phase9"
-            / "block3"
-            / "evidence"
-            / "local_runs"
-            / run_name
-            / "checkpoints"
-            / "global_best.pt"
+            evidence_root / run_name / "checkpoints" / "global_best.pt"
         )
         checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         feature_names = checkpoint.get("feature_names", checkpoint.get("feature_order"))

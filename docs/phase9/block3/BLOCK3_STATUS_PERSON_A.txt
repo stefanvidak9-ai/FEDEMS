@@ -1,0 +1,139 @@
+FEDEMS BLOCK 3 STATUS AND PERSON A HANDOVER
+As of 2026-12-18
+Repository: stefanvidak9-ai/FEDEMS, branch main
+Starting handover commit: c27d841
+
+OVERALL COMPLETION
+
+Estimated Block 3 completion: 85%.
+Estimated remaining: 15%, primarily the physical Raspberry Pi federation and
+hardware-monitoring campaign.
+
+This percentage is a project estimate, not a measured test result. The local
+training, analysis, comparison, and deployment preparation are complete. Block
+3 is not 100% complete because the final physical runs and their evidence have
+not yet been collected or reviewed.
+
+WHAT IS DONE
+
+1. B5 convergence
+   - Ran local in-process Flower FedAvg with the Phase 5 data partitions.
+   - The seed-42 20-round diagnostic's best validation RMSE was
+     115.205 kWh/day at round 11.
+   - A fresh 50-round run early-stopped at round 26; it did not beat the
+     round-11 checkpoint.
+   - Four clients completed each recorded round without round failures.
+
+2. B6 controlled optimization
+   - Evaluated a lower learning rate (0.0005) and two local epochs.
+   - Neither improved on the baseline learning rate 0.001 and one local
+     epoch. The baseline was retained for B7.
+
+3. B7 three-seed reproducibility
+   - Completed local runs for seeds 42, 43, and 44 with the same four Phase 5
+     client partitions.
+   - Mean best validation RMSE: 115.687 kWh/day; population SD:
+     0.475 kWh/day.
+
+4. B8 frozen test comparison
+   - Evaluated each validation-selected seed checkpoint once on the frozen
+     180-observation test split; test data was not used for tuning.
+   - Mean test MAE: 155.177 kWh/day.
+   - Mean test RMSE: 193.869 kWh/day.
+   - Aggregate metrics and figures are in docs/phase9/block3/.
+   - Row-level actual/prediction files contain held-out observations and were
+     intentionally kept out of GitHub. They remain in the local ignored
+     results/ directory and can be regenerated with the evaluation script.
+
+5. Implementation and handover
+   - Added physical seed configs and support for selecting them in Flower run
+     configuration.
+   - Physical run metadata records the selected physical device IDs.
+   - Added the Pi resource monitor and required app files to the Flower bundle.
+   - Tracked the three canonical round-0 checkpoints. Flower's FAB excludes
+     model-weight files, so the runbook instructs transferring them separately.
+   - Archived local run logs, configs, metadata, and checkpoints in
+     docs/phase9/block3/evidence/local_runs/. Archived metadata omits the
+     machine-specific absolute Python executable path.
+   - Added manual four-Pi deployment instructions in
+     docs/phase9/block3/PHYSICAL_RUN_COMMANDS.md.
+   - Full test suite: 98 passed and 51 subtests passed. Flower bundle build
+     passed. Local artifact preflight passed.
+
+WHAT IS NOT DONE
+
+- No authorized four-Pi Flower training campaign has been run.
+- No physical seed-42, seed-43, or seed-44 results have been collected.
+- No complete CPU, memory, or network monitoring record exists across all
+  four Pis and all physical runs.
+- SSH key access and current authorized TLS material were reported by the
+  user, but were not independently verified in this workspace.
+- The local preflight only validates local configs, client/building mapping,
+  and checkpoint presence. It does not validate network access, SSH identity,
+  TLS, or Pi readiness.
+- Physical results have not been compared against the local results.
+
+PERSON A: REQUIRED WORK
+
+1. Read BLOCK3_PERSON_B_HANDOVER.md and PHYSICAL_RUN_COMMANDS.md. Confirm the
+   planned procedure with the project/system administrator.
+
+2. Verify all four Pis are authorized, available, and running the agreed
+   Python, Flower, NumPy, and PyTorch versions. Confirm controller-to-Pi
+   key-based SSH works. Obtain the approved coordinator endpoint and current
+   authorized TLS certificates through the approved secure channel. Never
+   commit passwords, private keys, or certificate private material.
+
+3. From the repository at commit c27d841 or later, run the local artifact
+   preflight:
+       python -m scripts.block3.prepare_physical_campaign
+   It should report "local_artifacts_passed".
+
+4. Build the Flower app, transfer the .fab bundle to the coordinator, and
+   extract it. Transfer canonical_initial_seed42.pt,
+   canonical_initial_seed43.pt, and canonical_initial_seed44.pt separately
+   into the extracted app's artifacts/block1/ directory. Compare SHA-256
+   checksums on the workstation and coordinator before starting a run.
+
+5. Stage only each Pi's assigned Phase 5 building data, plus the shared scaler,
+   mapping, and split metadata, as specified by the runbook. Verify the files
+   and assigned building ID on each device.
+
+6. Configure Flower TLS and SuperNode authentication with administrator-
+   approved material. Register one distinct SuperNode identity per Pi. Do not
+   use --insecure or expired test certificates. Start the monitored
+   SuperNodes and confirm all four clients connect.
+
+7. Run physical seeds 42, 43, and 44 sequentially using the provided physical
+   configs. Do not proceed to the next seed if a client is missing, aggregation
+   fails, validation is invalid, or monitoring fails. Do not tune against the
+   frozen test set.
+
+8. For each run, preserve the experiment ID, round logs, validation results,
+   checkpoints, and errors. Collect monitoring CSVs from every Pi covering
+   every completed client train/evaluate stage. Confirm round and experiment
+   IDs are correctly propagated.
+
+9. Validate and document four successful clients for each completed round,
+   expected validation counts, valid checkpoints, and complete monitoring
+   coverage. Explain that network counters are system-wide byte counters, not
+   Flower-only traffic. Keep raw physical results separate from local
+   in-process results.
+
+10. Update the handover with physical outcomes and evidence paths. Only mark
+    Block 3 complete after the physical runs and evidence pass review.
+
+EVIDENCE LOCATIONS
+
+- Main handover:
+  docs/phase9/block3/BLOCK3_PERSON_B_HANDOVER.md
+- Physical procedure:
+  docs/phase9/block3/PHYSICAL_RUN_COMMANDS.md
+- Local run evidence:
+  docs/phase9/block3/evidence/local_runs/
+- Local physical-config preflight report:
+  docs/phase9/block3/physical_campaign_preflight.json
+- Seed-specific physical configs:
+  configs/block3-b7-physical-seed42.json
+  configs/block3-b7-physical-seed43.json
+  configs/block3-b7-physical-seed44.json
