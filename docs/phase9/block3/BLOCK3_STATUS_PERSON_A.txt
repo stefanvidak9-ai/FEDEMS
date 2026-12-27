@@ -3,6 +3,17 @@ As of 2026-12-18
 Repository: stefanvidak9-ai/FEDEMS, branch main
 Starting handover commit: c27d841
 
+SUPERSEDED STATUS NOTICE — 2026-12-27
+
+This is a historical snapshot from 2026-12-18. The 85% estimate and the
+"physical campaign not done" statements below are no longer current. Person A
+subsequently completed the three-seed, four-Pi physical campaign: 80 rounds
+across seeds 42, 43, and 44, with tracked summaries and selected checkpoints.
+Use BLOCK3_PERSON_A_PHYSICAL_HANDOVER.md and
+docs/phase10/person_a/README.md for the current evidence and limitations.
+The seven local-only evidence items listed in the manifest are not present in
+every checkout.
+
 OVERALL COMPLETION
 
 Estimated Block 3 completion: 85%.

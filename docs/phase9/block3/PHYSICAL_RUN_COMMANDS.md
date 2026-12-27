@@ -1,14 +1,21 @@
 # Block 3 — Manual four-Pi physical run
 
-This runbook covers the remaining physical Block 3 campaign. It assumes
+> **Campaign status (2026-12-27):** The three-seed, four-Pi campaign has been
+> completed and is documented in
+> [the physical campaign handover](BLOCK3_PERSON_A_PHYSICAL_HANDOVER.md).
+> This runbook is retained for an authorized rerun only; it is not a list of
+> outstanding work. Reconfirm current authorization, endpoint, certificates,
+> and device readiness with the administrator before any rerun.
+
+This runbook describes an authorized physical Block 3 rerun. It assumes
 approved SSH aliases are configured locally for the controller and four Pis;
 hostnames, addresses, ports, usernames, and private key paths are deliberately
 kept out of the repository. Obtain these connection details from the system
 administrator through the approved channel.
 
-The local FedAvg campaign is complete, but there has not yet been a physical
-four-node Flower run. Do not report the physical campaign as complete until
-the evidence listed in section 7 is collected and reviewed.
+Do not overwrite or mix the existing seed campaign evidence with rerun
+outputs. Give a new run a distinct campaign identifier and preserve its
+configuration, checkpoints, monitoring, and logs separately.
 
 ## 0. Security and readiness gate
 

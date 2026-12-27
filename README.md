@@ -36,6 +36,13 @@ node-53. See the [Phase 8 guide](docs/phase8/README.md) and
 [Step 42–43 runbook](docs/phase8/step42_server.md) for results and security
 details.
 
+Phase 9's four-block experimental workflow has since added three-seed local
+and physical FedAvg results and Raspberry Pi resource measurements. The
+evidence-based Phase 10 Block 2 report and validation index are in
+[docs/phase10](docs/phase10/README.md). The report is a research-package
+draft, not a formally approved submission; its missing source artifacts and
+requirements are listed explicitly.
+
 ## Repository Layout
 
 - `Dataset/`: supplied COFACTOR-Residential Dataset 1 files; source data is
@@ -54,7 +61,8 @@ details.
 - `docs/`: project, phase, and step documentation.
 
 See [docs/README.md](docs/README.md) for documentation navigation and phase
-planning.
+planning, and the [Phase 10 report](docs/phase10/README.md) for current
+results and evidence status.
 
 ## Development
 

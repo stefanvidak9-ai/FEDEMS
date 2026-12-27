@@ -87,18 +87,22 @@ These limitations must be retained in the final report.
 - [Hardware figures](../../phase9/block4/figures/)
 - [Historical scalability evidence](../../phase8/step44/README.md)
 
-The original physical campaign archive remains locally
-preserved under:
+The evidence manifest lists the original physical campaign archive at:
 
 results/phase9/block3/physical_campaign_20261221/
 
-Raw evidence is not duplicated in this documentation package.
+That archive and six other local-only evidence items are absent from this
+checkout. The tracked summaries, selected checkpoints, round logs, and the
+manifest's provenance records remain available. Raw evidence is not duplicated
+in this documentation package; do not claim to have independently
+reprocessed the absent CSVs here.
 
 ## 7. Handover to Person B
 
-Person B can integrate hardware_report_sections.md
-directly into the final scientific report and adjust
-figure and table numbering as necessary.
+Person B's current evidence-based report integrates the hardware contribution
+in [the Phase 10 final report](../FEDEMS_FINAL_REPORT.md). The institutional
+report requirements and formal acceptance remain subject to supervisor
+review.
 
 Person B is responsible for:
 

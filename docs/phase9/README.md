@@ -40,6 +40,11 @@ Mean complete communication-round duration was 17.014 seconds.
 Historical deployments with 2, 4, 8 and 17 clients were successful,
 subject to the documented evidence and comparability limitations.
 
+The summary tables, round logs, and selected checkpoints are tracked.
+However, the raw monitoring archive and six other detailed local-only
+campaign items listed in Person A's manifest are absent from this checkout;
+the 640-file collection therefore cannot be independently reprocessed here.
+
 ### Current deliverables
 
 - [Final Phase 9 handover](PHASE9_FINAL_HANDOVER.md)
@@ -57,6 +62,11 @@ bitwise-identical model parameters.
 The four-block scope is complete with these disclosed limitations.
 Formal Phase 9 acceptance remains subject to the project requirements
 and supervisor assessment.
+
+The user-provided Phase 10 Block 2 research-package assignment is being
+addressed in [docs/phase10](../phase10/README.md). That package records the
+final report draft, reproducibility checks, and missing formal requirements;
+it does not replace supervisor acceptance or the official report template.
 
 ## Historical evaluation snapshot
 

@@ -1,5 +1,19 @@
 # Phase 10 research handover readiness
 
+## Current package status — 2026-12-27
+
+The user-provided Phase 10 Block 2 assignment has a draft evidence-based
+research package in [docs/phase10](../phase10/README.md). This does not make
+the work an approved institutional submission: the canonical numbered
+research-question text, report/presentation template, and formal acceptance
+criteria remain absent from this repository. Seven local-only items in Person
+A's evidence manifest, including the detailed physical monitoring archive,
+are also absent from this checkout. See the Phase 10 reproducibility report
+and results index for exact boundaries.
+
+The four-block Phase 9 experimental workflow described below remains the
+source of the results. Its limitations and historical status are retained.
+
 ## Current status — 2026-12-21
 
 The four-block Phase 9 research package is available for handover.

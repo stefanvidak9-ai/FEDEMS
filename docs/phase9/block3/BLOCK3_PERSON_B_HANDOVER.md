@@ -1,5 +1,10 @@
 # FEDEMS Block 3 — Person B Handover
 
+> **Status update (2026-12-27):** This handover's original physical-deployment
+> section has been superseded. Person A completed the three-seed four-Pi
+> campaign; see [the physical campaign handover](BLOCK3_PERSON_A_PHYSICAL_HANDOVER.md).
+> The current final research package is in [docs/phase10](../../phase10/README.md).
+
 ## Status at handover
 
 Local in-process FedAvg convergence (B5), controlled optimization (B6),
@@ -98,24 +103,13 @@ uploaded to GitHub; the evaluation script can regenerate them.
 
 ## Physical deployment status
 
-The physical campaign has not started. The recorded local artifact preflight
-checks only the physical configs, four-client/building mapping, and canonical
-initial checkpoints. It does not test SSH authentication, network
-reachability, TLS, or Flower services. The user reports that controller-to-Pi
-key authentication works and that authorized TLS material is available; these
-were not independently verified in this workspace.
+The original handover below records the pre-campaign status and is retained
+for history. The physical campaign was subsequently completed; the current
+round counts, resource summaries, reproducibility checks, and evidence limits
+are recorded in the linked Person A physical campaign handover.
 
-Use the [manual physical runbook](PHYSICAL_RUN_COMMANDS.md) for deployment.
-It intentionally refers to locally configured SSH aliases and administrator-
-provided endpoints rather than storing private network details in the repo.
-Never commit passwords, private keys, or certificate private material.
-
-Person A must not mark the physical campaign complete until:
-
-- all four physical nodes are authorized and available,
-- deployed code and Python dependencies match the validated environment,
-- all three physical seed runs complete with four successful clients per round,
-- validation, checkpoint, and monitoring records are collected for every run,
-- monitoring records cover every completed client train/evaluate stage,
-- experiment and round IDs are propagated and verified,
-- network byte counter limitations and interpretation are documented.
+The [manual physical runbook](PHYSICAL_RUN_COMMANDS.md) is now for authorized
+reruns only. It intentionally refers to locally configured SSH aliases and
+administrator-provided endpoints rather than storing private network
+details in the repository. Never commit passwords, private keys, or
+certificate private material.

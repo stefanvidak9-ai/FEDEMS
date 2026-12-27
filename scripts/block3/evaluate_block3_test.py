@@ -62,6 +62,11 @@ def per_building_metrics(rows: list[dict[str, object]]) -> list[dict[str, object
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--physical-campaign", type=Path)
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        help="Write predictions and metrics to this new evaluation directory.",
+    )
     args = parser.parse_args()
 
     scaler, buildings = load_buildings(
@@ -71,13 +76,18 @@ def main() -> int:
     )
     if args.physical_campaign is None:
         runs = RUNS
-        run_root = ROOT / "results" / "phase8" / "block1"
-        evidence_root = (
-            Path("docs") / "phase9" / "block3"
-            / "evidence" / "local_runs"
+        run_root = ROOT / "docs" / "phase9" / "block3" / "evidence" / "local_runs"
+        evidence_root = Path("docs") / "phase9" / "block3" / "evidence" / "local_runs"
+        output_dir = (
+            args.output_dir.resolve()
+            if args.output_dir is not None
+            else ROOT / "docs" / "phase9" / "block3"
         )
-        output_dir = ROOT / "docs" / "phase9" / "block3"
-        prediction_dir = ROOT / "results" / "phase9" / "block3" / "predictions"
+        prediction_dir = (
+            output_dir / "predictions"
+            if args.output_dir is not None
+            else ROOT / "results" / "phase9" / "block3" / "predictions"
+        )
     else:
         campaign = args.physical_campaign.resolve()
         runs = tuple(
@@ -90,7 +100,11 @@ def main() -> int:
             if run_root.is_relative_to(ROOT)
             else run_root
         )
-        output_dir = campaign / "test_evaluation"
+        output_dir = (
+            args.output_dir.resolve()
+            if args.output_dir is not None
+            else campaign / "test_evaluation"
+        )
         prediction_dir = output_dir / "predictions"
 
         for seed, run_name in runs:
