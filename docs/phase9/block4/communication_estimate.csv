@@ -1,0 +1,4 @@
+seed,completed_rounds,model_tensor_bytes,nominal_training_downlink_bytes,nominal_training_uplink_bytes,nominal_validation_downlink_bytes,nominal_total_tensor_bytes,observed_system_rx_bytes_train_windows,observed_system_tx_bytes_train_windows
+42,26,7236,752544,752544,752544,2257632,56847,29040
+43,27,7236,781488,781488,781488,2344464,104678,13684
+44,27,7236,781488,781488,781488,2344464,49095,17095
